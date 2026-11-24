@@ -1,52 +1,8 @@
 from django.contrib import admin
 from django.contrib.auth import get_user_model
-from django.contrib.contenttypes.models import ContentType
 from django.utils.text import capfirst
 
-from .models import Approval
-
 User = get_user_model()
-
-
-class ContentTypeFilter(admin.SimpleListFilter):
-    title = "record type"
-
-    # Parameter for the filter that will be used in the URL query.
-    parameter_name = "record_type"
-
-    def lookups(self, request, model_admin):
-        """Show only models for which records to be approved exist"""
-
-        # Get content types for which approvals exist, and show them in order of model name
-        approval_ct_ids = (
-            Approval.objects.all()
-            .values_list("content_type__id", "content_type__model")
-            .distinct()
-            .order_by("content_type__model")
-            .values_list("content_type__id", flat=True)
-        )
-        # Get the content type names for the content type ids, and return as choices for the filter
-        return tuple(
-            (
-                str(ct_id),
-                capfirst(
-                    ContentType.objects.get(id=ct_id).model_class()._meta.verbose_name
-                ),
-            )
-            for ct_id in approval_ct_ids
-        )
-
-    def queryset(self, request, queryset):
-        """
-        Returns the filtered queryset based on the value
-        provided in the query string and retrievable via
-        `self.value()`.
-        """
-
-        if self.value():
-            return queryset.filter(content_type=int(self.value()))
-        else:
-            return queryset
 
 
 class ActivityTypeFilter(admin.SimpleListFilter):
@@ -58,7 +14,7 @@ class ActivityTypeFilter(admin.SimpleListFilter):
     def lookups(self, request, model_admin):
         """Show only models for which records to be approved exist"""
 
-        choices = Approval._meta.get_field("activity_type").choices
+        choices = model_admin.model._meta.get_field("activity_type").choices
 
         return tuple((c1, capfirst(c2)) for c1, c2 in choices)
 
@@ -85,7 +41,9 @@ class ActivityUserFilter(admin.SimpleListFilter):
         """Show only models for which records to be approved exist"""
 
         user_ids = (
-            Approval.objects.all().values_list("activity_user", flat=True).distinct()
+            model_admin.model.objects.all()
+            .values_list("activity_user", flat=True)
+            .distinct()
         )
         users = User.objects.filter(id__in=user_ids).order_by("last_name")
 
