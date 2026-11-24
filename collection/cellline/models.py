@@ -90,7 +90,7 @@ class CellLine(
     s2_work = models.BooleanField(
         "Used for S2 work?",
         default=False,
-        help_text="Check, for example, for a cell line created by lentiviral trunsdunction",
+        help_text="Check, for example, for a cell line created by lentiviral transduction",
     )
 
     integrated_plasmids = models.ManyToManyField(
