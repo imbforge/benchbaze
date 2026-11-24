@@ -26,3 +26,6 @@ class Approval(models.Model):
     class Meta:
         verbose_name = "approval"
         verbose_name_plural = "approvals"
+        indexes = [
+            models.Index(fields=["content_type", "object_id"]),
+        ]

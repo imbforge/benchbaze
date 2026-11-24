@@ -1,18 +1,20 @@
 from django.contrib import admin
+from django.db.models import Prefetch
 from django.urls import reverse
 from django.utils.safestring import mark_safe
 from django.utils.text import capfirst
 
+from formz.models import Project
 from purchasing.models import Order
 
 from .actions import approve_all_new_orders, approve_records, notify_user_edits_required
 from .search import (
     ActivityTypeFilter,
     ActivityUserFilter,
-    ContentTypeFilter,
     MessageExistsFilter,
     MessageSentFilter,
 )
+from common.filters import ContentTypeFilter
 
 
 class ApprovalAdmin(admin.ModelAdmin):
@@ -73,6 +75,10 @@ class ApprovalAdmin(admin.ModelAdmin):
 
     def get_queryset(self, request):
         qs = super().get_queryset(request)
+        # Optimize queries for content_object, content_type, and activity_user to reduce database hits
+        qs = qs.select_related("content_type", "activity_user").prefetch_related(
+            "content_object"
+        )
 
         # If user is an Approval manager but not an elevated user
         # show only collection items, not orders
@@ -80,16 +86,26 @@ class ApprovalAdmin(admin.ModelAdmin):
         if request.user.is_elevated_user:
             return qs
         elif request.user.is_approval_manager:
+            # Only collection items, not orders, and exclude oligos
             qs = qs.filter(content_type__app_label="collection").exclude(
                 content_type__model="oligo"
             )
-            approval_record_ids = []
-            for approval_record in qs:
-                obj = approval_record.content_object
-                if request.user.id in obj.formz_projects.all().values_list(
-                    "project_leader__id", flat=True
-                ):
-                    approval_record_ids.append(approval_record.id)
+            # Cache only projects led by the request.user/approval manager on each content object
+            qs = qs.prefetch_related(
+                Prefetch(
+                    "content_object__formz_projects",
+                    queryset=Project.objects.filter(
+                        project_leader=request.user
+                    ).distinct(),
+                    to_attr="user_led_projects",
+                )
+            )
+            # Filter queryset to only include approval records where the content object has user-led projects
+            approval_record_ids = [
+                approval_record.id
+                for approval_record in qs
+                if approval_record.content_object.user_led_projects
+            ]
             return qs.filter(id__in=approval_record_ids)
         else:
             return qs
