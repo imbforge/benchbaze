@@ -2,10 +2,7 @@ from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from import_export.fields import Field
 
-from common.models import DocFileMixin
-from formz.models import Species
-
-from ..shared.models import (
+from collection.shared.models import (
     ApprovalFieldsMixin,
     BaseCollectionModel,
     CommonCollectionModelPropertiesMixin,
@@ -13,6 +10,8 @@ from ..shared.models import (
     HistoryDocFieldMixin,
     LocationMixin,
 )
+from common.models import DocFileMixin
+from formz.models import Species
 
 # Static properties
 VIRUS_BASE_LIST_DISPLAY = [
@@ -149,6 +148,14 @@ class VirusBase(
             "type_custom_field": lambda obj: obj.get_type(),
         },
     }
+    _bioagent_register_entry_fields = [
+        "agent_category",
+        "infectious",
+        "sensitizing",
+        "toxic",
+        "risk_group",
+    ]
+    _bioagent_register_entry_default_category = "established_human"
 
     def __str__(self):
         return f"{self.id} - {self.name} ({self.get_typ_e_display() if self.typ_e != 'other' else self.type_other})"
@@ -274,7 +281,7 @@ class VirusMammalian(VirusBase):
             {"fields": _obj_specific_fields[:formz_field_index]},
         ],
         [
-            "FormZ",
+            "GMO REGISTER",
             {
                 "classes": tuple(),
                 "fields": _obj_specific_fields[formz_field_index:],
@@ -290,7 +297,7 @@ class VirusMammalian(VirusBase):
             },
         ],
         [
-            "FormZ",
+            "GMO REGISTER",
             {
                 "classes": (("collapse",)),
                 "fields": _obj_specific_fields[formz_field_index:],
@@ -368,7 +375,7 @@ class VirusInsect(VirusBase):
             {"fields": _obj_specific_fields[:formz_field_index]},
         ],
         [
-            "FormZ",
+            "GMO REGISTER",
             {
                 "classes": tuple(),
                 "fields": _obj_specific_fields[formz_field_index:],
@@ -384,7 +391,7 @@ class VirusInsect(VirusBase):
             },
         ],
         [
-            "FormZ",
+            "GMO REGISTER",
             {
                 "classes": (("collapse",)),
                 "fields": _obj_specific_fields[formz_field_index:],

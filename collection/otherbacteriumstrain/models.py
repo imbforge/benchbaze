@@ -1,9 +1,7 @@
 from django.db import models
 from import_export.fields import Field
 
-from common.models import DocFileMixin
-
-from ..shared.models import (
+from collection.shared.models import (
     ApprovalFieldsMixin,
     BaseCollectionModel,
     CommonCollectionModelPropertiesMixin,
@@ -11,6 +9,7 @@ from ..shared.models import (
     HistoryDocFieldMixin,
     LocationMixin,
 )
+from common.models import DocFileMixin
 
 
 class OtherBacteriumStrainDoc(DocFileMixin):
@@ -65,7 +64,7 @@ class OtherBacteriumStrain(
     _is_guarded_model = True
     _show_in_frontend = "Strains - Bacterial"
     _frontend_verbose_name = "Strain - Bacterial"
-    _storage_requires_species = True
+    _storage_requires_species = False
     _frontend_verbose_plural = _show_in_frontend
     _history_array_fields = {
         "history_formz_projects": "formz.Project",
@@ -134,7 +133,7 @@ class OtherBacteriumStrain(
             {"fields": _obj_specific_fields[:formz_projects_idx]},
         ],
         [
-            "FormZ",
+            "GMO REGISTER",
             {
                 "classes": tuple(),
                 "fields": _obj_specific_fields[formz_projects_idx:],
@@ -150,13 +149,14 @@ class OtherBacteriumStrain(
             },
         ],
         [
-            "FormZ",
+            "GMO REGISTER",
             {
                 "classes": (("collapse",)),
                 "fields": _obj_specific_fields[formz_projects_idx:],
             },
         ],
     ]
+    _bioagent_register_entry_default_category = "microorganism"
 
     # Methods
     def __str__(self):

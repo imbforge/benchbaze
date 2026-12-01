@@ -6,18 +6,18 @@ from django.db import models
 from django.forms import ValidationError
 from import_export.fields import Field
 
-from common.models import DocFileMixin
-
-from ..shared.models import (
+from collection.shared.models import (
     ApprovalFieldsMixin,
     BaseCollectionModel,
     CommonCollectionModelPropertiesMixin,
     FormZFieldsMixin,
+    GetNameBioagentRegisterRelatedMixin,
     HistoryPlasmidsFieldsMixin,
     LocationMixin,
     NameUniqueCheckMixin,
     ZebraLabelFieldsMixin,
 )
+from common.models import DocFileMixin
 
 
 class SaCerevisiaeStrainDoc(DocFileMixin):
@@ -219,6 +219,7 @@ class SaCerevisiaeStrain(
     }
     _show_formz = True
     _show_plasmids_in_model = True
+    _storage_requires_species = "Saccharomyces cerevisiae"
     _autocomplete_fields = [
         "parent_1",
         "parent_2",
@@ -267,7 +268,7 @@ class SaCerevisiaeStrain(
             {"fields": _obj_specific_fields[:19]},
         ],
         [
-            "FormZ",
+            "GMO REGISTER",
             {
                 "classes": tuple(),
                 "fields": _obj_specific_fields[19:],
@@ -280,10 +281,11 @@ class SaCerevisiaeStrain(
             {"fields": _obj_specific_fields[:19] + _obj_unmodifiable_fields},
         ],
         [
-            "FormZ",
+            "GMO REGISTER",
             {"classes": (("collapse",)), "fields": _obj_specific_fields[19:]},
         ],
     ]
+    _bioagent_register_entry_default_category = "microorganism"
 
     # Methods
     def __str__(self):
@@ -356,8 +358,14 @@ class SaCerevisiaeStrain(
         return labels
 
 
-class SaCerevisiaeStrainEpisomalPlasmid(models.Model):
+class SaCerevisiaeStrainEpisomalPlasmid(
+    GetNameBioagentRegisterRelatedMixin, models.Model
+):
     _inline_foreignkey_fieldname = "sacerevisiae_strain"
+
+    class Meta:
+        verbose_name = "strain - Sa. cerevisiae + Episomal plasmid "
+        verbose_name_plural = "strains - Sa. cerevisiae + Episomal plasmid "
 
     sacerevisiae_strain = models.ForeignKey(
         SaCerevisiaeStrain, on_delete=models.PROTECT
@@ -409,3 +417,11 @@ class SaCerevisiaeStrainEpisomalPlasmid(models.Model):
 
     def is_highlighted(self):
         return self.present_in_stocked_strain
+
+    @property
+    def _parent_obj(self):
+        return self.sacerevisiae_strain
+
+    @property
+    def _child_obj(self):
+        return self.plasmid

@@ -1,0 +1,1 @@
+from .biological_agent_register.admin import BiologicalAgentRegisterEntryAdmin

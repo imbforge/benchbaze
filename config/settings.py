@@ -39,6 +39,7 @@ TENANT_APPS = [
     "rest_framework",
     "adminactions",
     "modelclone",
+    "compliance",
 ]
 
 # Deduplicate INSTALLED_APPS so Django loads each app config only once

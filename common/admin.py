@@ -6,7 +6,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.http import Http404, JsonResponse
 from django.shortcuts import render
-from django.urls import path, resolve
+from django.urls import path
 from django.utils.encoding import force_str
 from django.utils.safestring import mark_safe
 from django.utils.text import capfirst
@@ -14,11 +14,11 @@ from django.utils.translation import gettext_lazy as _
 from simple_history.admin import SimpleHistoryAdmin
 
 GROUPS = [
-    getattr(settings, "GUEST_GROUP"),
-    getattr(settings, "REGULAR_LAB_MEMBER_GROUP"),
-    getattr(settings, "ORDER_MANAGER_GROUP"),
-    getattr(settings, "LAB_MANAGER_GROUP"),
-    getattr(settings, "PAST_MEMBER_GROUP"),
+    settings.GUEST_GROUP,
+    settings.REGULAR_LAB_MEMBER_GROUP,
+    settings.ORDER_MANAGER_GROUP,
+    settings.LAB_MANAGER_GROUP,
+    settings.PAST_MEMBER_GROUP,
 ]
 User = get_user_model()
 
@@ -344,19 +344,7 @@ class AdminChangeFormWithNavigation(admin.ModelAdmin):
         return JsonResponse({"id": obj_redirect_id})
 
 
-class GetParentObjectInlineMixin(admin.TabularInline):
-    def get_parent_object(self, request):
-        """
-        Returns the parent object from the request or None.
-        """
-
-        resolved = resolve(request.path_info)
-        if resolved.kwargs:
-            return self.parent_model.objects.get(pk=resolved.kwargs["object_id"])
-        return None
-
-
-class ExistingInlineMixin(GetParentObjectInlineMixin):
+class ExistingInlineMixin(admin.TabularInline):
     """Inline to view existing ForeignKey"""
 
     clone_ignore = True
@@ -379,24 +367,22 @@ class DocFileInlineMixin(ExistingInlineMixin):
         "created_date_time",
     ]
 
-    def get_queryset(self, request):
-        """Show inline uncollapsed only if docs exist"""
-        self.classes = [
-            "collapse",
-        ]
+    def get_formset(self, request, obj=None, **kwargs):
+        """Show the inline expanded only when related documents exist."""
+        self.classes = ["collapse"]
 
-        qs = super().get_queryset(request)
+        parent_field_name = getattr(self.model, "_mixin_props", {}).get(
+            "parent_field_name"
+        )
 
-        # Check if parent_field_name is defined in mixin props, otherwise return super queryset
-        if getattr(self.model, "_mixin_props", dict()).get("parent_field_name", None):
-            parent_object = self.get_parent_object(request)
-            if parent_object:
-                filter_params = {
-                    f"{self.model._mixin_props.get('parent_field_name')}__pk": parent_object.pk
-                }
-                if qs.filter(**filter_params).exists():
-                    self.classes = []
-        return qs
+        if (
+            obj is not None
+            and parent_field_name
+            and self.model.objects.filter(**{parent_field_name: obj}).exists()
+        ):
+            self.classes = []
+
+        return super().get_formset(request, obj, **kwargs)
 
     @admin.display(description="Document")
     def get_doc_short_name(self, instance):
@@ -407,23 +393,16 @@ class DocFileInlineMixin(ExistingInlineMixin):
         return mark_safe(f'<a href="{instance.name.url}">Download</a>')
 
 
-class AddInlineMixin(GetParentObjectInlineMixin):
+class AddInlineMixin(admin.TabularInline):
     """Inline to add new ForeignKey"""
 
     _inline_type = "add"
 
+    def get_formset(self, request, obj=None, **kwargs):
+        self.classes = [] if obj is None else ["collapse"]
+        return super().get_formset(request, obj, **kwargs)
+
     def get_queryset(self, request):
-        """Show inline uncollapsed only when adding a new record,
-        also return an empty qs"""
-
-        self.classes = [
-            "collapse",
-        ]
-
-        parent_object = self.get_parent_object(request)
-        if not parent_object:
-            self.classes = []
-
         return self.model.objects.none()
 
     def has_change_permission(self, request, obj=None):

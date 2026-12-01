@@ -3,12 +3,9 @@ from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from import_export.fields import Field
 
-from common.models import DocFileMixin
-from formz.models import Species
-
-from ..oligo.models import Oligo
-from ..plasmid.models import Plasmid
-from ..shared.models import (
+from collection.oligo.models import Oligo
+from collection.plasmid.models import Plasmid
+from collection.shared.models import (
     ApprovalFieldsMixin,
     BaseCollectionModel,
     CommonCollectionModelPropertiesMixin,
@@ -19,6 +16,8 @@ from ..shared.models import (
     NameUniqueCheckMixin,
     ZebraLabelFieldsMixin,
 )
+from common.models import DocFileMixin
+from formz.models import Species
 
 FILE_SIZE_LIMIT_MB = getattr(settings, "FILE_SIZE_LIMIT_MB", 2)
 
@@ -517,7 +516,7 @@ class WormStrain(
             {"fields": _obj_specific_fields[18:21]},
         ],
         [
-            "FormZ",
+            "GMO REGISTER",
             {"fields": _obj_specific_fields[21:]},
         ],
     ]
@@ -537,10 +536,11 @@ class WormStrain(
             {"fields": _obj_specific_fields[18:21]},
         ],
         [
-            "FormZ",
+            "GMO REGISTER",
             {"classes": (("collapse",)), "fields": _obj_specific_fields[21:]},
         ],
     ]
+    _bioagent_register_entry_default_category = "animal_plant"
 
     # Methods
     def __str__(self):

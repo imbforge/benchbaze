@@ -6,20 +6,20 @@ from django.db import models
 from import_export.fields import Field
 from simple_history.models import HistoricalRecords
 
-from common.models import DocFileMixin
-from formz.models import ZkbsCellLine
-
-from ..shared.models import (
+from collection.shared.models import (
     ApprovalFieldsMixin,
     BaseCollectionModel,
     CommonCollectionModelPropertiesMixin,
     FormZFieldsMixin,
+    GetNameBioagentRegisterRelatedMixin,
     HistoryDocFieldMixin,
     HistoryPlasmidsFieldsMixin,
     LocationMixin,
     OwnershipFieldsMixin,
     ZebraLabelFieldsMixin,
 )
+from common.models import DocFileMixin
+from formz.models import ZkbsCellLine
 
 CELL_LINE_DOC_TYPE_CHOICES = (
     ("virus", "Virus test"),
@@ -219,7 +219,7 @@ class CellLine(
             {"fields": _obj_specific_fields[:14]},
         ],
         [
-            "FormZ",
+            "GMO REGISTER",
             {"classes": tuple(), "fields": _obj_specific_fields[14:]},
         ],
     ]
@@ -229,7 +229,7 @@ class CellLine(
             {"fields": _obj_specific_fields[:14] + _obj_unmodifiable_fields},
         ],
         [
-            "FormZ",
+            "GMO REGISTER",
             {"classes": (("collapse",)), "fields": _obj_specific_fields[14:]},
         ],
     ]
@@ -248,6 +248,14 @@ class CellLine(
         ApprovalFieldsMixin._history_view_ignore_fields
         + BaseCollectionModel._history_view_ignore_fields
     )
+    _bioagent_register_entry_fields = [
+        "agent_category",
+        "infectious",
+        "sensitizing",
+        "toxic",
+        "risk_group",
+    ]
+    _bioagent_register_entry_default_category = "established_human"
 
     # Methods
     def __str__(self):
@@ -329,8 +337,12 @@ class CellLine(
         return self.viruses_mammalian_integrated.all()
 
 
-class CellLineEpisomalPlasmid(models.Model):
+class CellLineEpisomalPlasmid(GetNameBioagentRegisterRelatedMixin, models.Model):
     _inline_foreignkey_fieldname = "cell_line"
+
+    class Meta:
+        verbose_name = "cell line + Episomal plasmid"
+        verbose_name_plural = "cell lines + Episomal plasmid"
 
     cell_line = models.ForeignKey("CellLine", on_delete=models.PROTECT)
     plasmid = models.ForeignKey(
@@ -364,8 +376,18 @@ class CellLineEpisomalPlasmid(models.Model):
     def is_highlighted(self):
         return self.s2_work_episomal_plasmid
 
+    @property
+    def _parent_obj(self):
+        return self.cell_line
 
-class CellLineVirusTransient(OwnershipFieldsMixin, models.Model):
+    @property
+    def _child_obj(self):
+        return self.plasmid
+
+
+class CellLineVirusTransient(
+    GetNameBioagentRegisterRelatedMixin, OwnershipFieldsMixin, models.Model
+):
     _inline_foreignkey_fieldname = "cell_line"
     _history_use_through_model_id = True
 
@@ -396,8 +418,8 @@ class CellLineVirusTransient(OwnershipFieldsMixin, models.Model):
     history = HistoricalRecords(m2m_fields=[formz_projects])
 
     class Meta:
-        verbose_name = "transient virus"
-        verbose_name_plural = "transient viruses"
+        verbose_name = "Cell line + Transient virus"
+        verbose_name_plural = "Cell lines + Transient virus"
         constraints = [
             models.CheckConstraint(
                 check=(
@@ -421,3 +443,11 @@ class CellLineVirusTransient(OwnershipFieldsMixin, models.Model):
         if virus := self.virus:
             return virus.get_typ_e_display()
         return None
+
+    @property
+    def _parent_obj(self):
+        return self.cell_line
+
+    @property
+    def _child_obj(self):
+        return self.virus

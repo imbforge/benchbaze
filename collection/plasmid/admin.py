@@ -11,19 +11,20 @@ from django.urls import path
 from django.utils import timezone
 from django.utils.html import format_html
 
+from collection.shared.admin import (
+    AddLocationInline,
+    BiologicalAgentRegistryEntryFormSetInline,
+    CollectionUserProtectionAdmin,
+    CustomGuardedModelAdmin,
+    LocationInline,
+    SortAutocompleteResultsId,
+)
 from collection.shared.forms import PersistentClearableFileInput
 from collection.shared.map_dna.utils.common import get_map_dna_feature_names
 from collection.shared.map_dna.utils.detect_features import detect_map_dna_features
 from common.admin import AddDocFileInlineMixin, DocFileInlineMixin
 from formz.models import SequenceFeature
 
-from ..shared.admin import (
-    AddLocationInline,
-    CollectionUserProtectionAdmin,
-    CustomGuardedModelAdmin,
-    LocationInline,
-    SortAutocompleteResultsId,
-)
 from .models import PlasmidDoc
 from .search import PlasmidQLSchema
 
@@ -199,6 +200,7 @@ class PlasmidAdmin(
 
     djangoql_schema = PlasmidQLSchema
     inlines = [
+        BiologicalAgentRegistryEntryFormSetInline,
         LocationInline,
         AddLocationInline,
         PlasmidDocInline,

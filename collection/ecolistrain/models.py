@@ -1,7 +1,6 @@
 from django.db import models
 
-from common.models import DocFileMixin
-from ..shared.models import (
+from collection.shared.models import (
     ApprovalFieldsMixin,
     BaseCollectionModel,
     CommonCollectionModelPropertiesMixin,
@@ -9,6 +8,7 @@ from ..shared.models import (
     HistoryDocFieldMixin,
     LocationMixin,
 )
+from common.models import DocFileMixin
 
 
 class EColiStrainDoc(DocFileMixin):
@@ -129,7 +129,7 @@ class EColiStrain(
             {"fields": _obj_specific_fields[:8]},
         ],
         [
-            "FormZ",
+            "GMO REGISTER",
             {
                 "classes": tuple(),
                 "fields": _obj_specific_fields[8:],
@@ -142,13 +142,14 @@ class EColiStrain(
             {"fields": _obj_specific_fields[:8] + _obj_unmodifiable_fields},
         ],
         [
-            "FormZ",
+            "GMO REGISTER",
             {
                 "classes": (("collapse",)),
                 "fields": _obj_specific_fields[8:],
             },
         ],
     ]
+    _bioagent_register_entry_default_category = "microorganism"
 
     # Methods
     def __str__(self):

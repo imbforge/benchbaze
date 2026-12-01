@@ -6,18 +6,18 @@ from django.db import models
 from django.forms import ValidationError
 from import_export.fields import Field
 
-from common.models import DocFileMixin
-
-from ..shared.models import (
+from collection.shared.models import (
     ApprovalFieldsMixin,
     BaseCollectionModel,
     CommonCollectionModelPropertiesMixin,
     FormZFieldsMixin,
+    GetNameBioagentRegisterRelatedMixin,
     HistoryPlasmidsFieldsMixin,
     LocationMixin,
     NameUniqueCheckMixin,
     ZebraLabelFieldsMixin,
 )
+from common.models import DocFileMixin
 
 
 class ScPombeStrainDoc(DocFileMixin):
@@ -218,7 +218,7 @@ class ScPombeStrain(
             {"fields": _obj_specific_fields[:12]},
         ],
         [
-            "FormZ",
+            "GMO REGISTER",
             {"fields": _obj_specific_fields[12:]},
         ],
     ]
@@ -228,10 +228,11 @@ class ScPombeStrain(
             {"fields": _obj_specific_fields[:12] + _obj_unmodifiable_fields},
         ],
         [
-            "FormZ",
+            "GMO REGISTER",
             {"classes": (("collapse",)), "fields": _obj_specific_fields[12:]},
         ],
     ]
+    _bioagent_register_entry_default_category = "microorganism"
 
     # Methods
     def __str__(self):
@@ -303,8 +304,12 @@ class ScPombeStrain(
         return labels
 
 
-class ScPombeStrainEpisomalPlasmid(models.Model):
+class ScPombeStrainEpisomalPlasmid(GetNameBioagentRegisterRelatedMixin, models.Model):
     _inline_foreignkey_fieldname = "scpombe_strain"
+
+    class Meta:
+        verbose_name = "strain - Sc. pombe + Episomal plasmid"
+        verbose_name_plural = "strains - Sc. pombe + Episomal plasmid"
 
     scpombe_strain = models.ForeignKey(ScPombeStrain, on_delete=models.PROTECT)
     plasmid = models.ForeignKey(
@@ -349,3 +354,11 @@ class ScPombeStrainEpisomalPlasmid(models.Model):
 
     def is_highlighted(self):
         return self.present_in_stocked_strain
+
+    @property
+    def _parent_obj(self):
+        return self.scpombe_strain
+
+    @property
+    def _child_obj(self):
+        return self.plasmid

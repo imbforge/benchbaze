@@ -9,6 +9,7 @@ from django.contrib import admin, messages
 from django.contrib.admin.utils import unquote
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.admin import GenericStackedInline
+from django.contrib.contenttypes.forms import BaseGenericInlineFormSet
 from django.core.exceptions import PermissionDenied
 from django.core.files.base import ContentFile
 from django.db.models import CharField, Value
@@ -29,6 +30,11 @@ from guardian.shortcuts import (
     remove_perm,
 )
 
+from collection.shared.forms import (
+    FormSetForBiologicalAgentRegistryFields,
+    InlineFormForBiologicalAgentRegistryFields,
+)
+from collection.storage.models import LocationItem
 from common.admin import (
     AddInlineMixin,
     AdminChangeFormWithNavigation,
@@ -46,8 +52,8 @@ from formz.models import (
     SequenceFeature,
     Species,
 )
+from compliance.models import BiologicalAgentRegisterEntry
 
-from ..storage.models import LocationItem
 from .forms import LocationCheckNumberInlineFormSet
 
 User = get_user_model()
@@ -380,7 +386,10 @@ class CollectionUserProtectionAdmin(CollectionBaseAdmin):
         # For approval view, uncollapse FormZ section
         if request.GET.get("_approval", "") and self.show_formz:
             formz_idx = next(
-                filter(lambda f: f[1][0] == "FormZ", enumerate(change_view_fieldsets)),
+                filter(
+                    lambda f: f[1][0] == "GMO REGISTER",
+                    enumerate(change_view_fieldsets),
+                ),
                 None,
             )
             if formz_idx:
@@ -806,16 +815,15 @@ class LocationInline(LocationInlineBaseMixin, ExistingInlineMixin):
 
         return super().get_readonly_fields(request, obj)
 
-    def get_queryset(self, request):
-        """Show inline uncollapsed only if docs exist"""
-        self.classes = [
-            "collapse",
-        ]
+    def get_formset(self, request, obj=None, **kwargs):
+        """Show inline uncollapsed only if locations exist"""
 
-        parent_object = self.get_parent_object(request)
-        if parent_object and parent_object.locations.exists():
-            self.classes = []
-        return super().get_queryset(request)
+        self.classes = []
+
+        if obj is not None and not obj.locations.exists():
+            self.classes = ["collapse"]
+
+        return super().get_formset(request, obj, **kwargs)
 
 
 class AddLocationInline(LocationInlineBaseMixin, AddInlineMixin):
@@ -835,3 +843,121 @@ class AddLocationInline(LocationInlineBaseMixin, AddInlineMixin):
 
         # This returns empty queryset for add inline
         return super().get_queryset(request)
+
+
+class BiologicalAgentRegistryEntryFormSet(BaseGenericInlineFormSet):
+    validate_min = True
+    default_error_messages = {
+        "too_few_forms": "A biological agent register entry is required."
+    }
+
+
+class BiologicalAgentRegistryEntryFormSetInline(GenericStackedInline):
+    model = BiologicalAgentRegisterEntry
+    formset = BiologicalAgentRegistryEntryFormSet
+    extra = 1
+    min_num = 1
+    max_num = 1
+    can_delete = False
+    template = "admin/inline_stacked_wo_title.html"
+    fields = [
+        "agent_category",
+        "infectious",
+        "sensitizing",
+        "toxic",
+        "risk_group",
+    ]
+
+    def get_fields(self, request, obj=None):
+        """Get the fields from the parent model _bioagent_register_entry_fields if defined,
+        otherwise use the default fields"""
+
+        parent = obj if obj is not None else self.parent_model
+        return getattr(parent, "_bioagent_register_entry_fields", self.fields)
+
+    def get_formset(self, request, obj=..., **kwargs):
+        """For new objects, show the inline uncollapsed.
+        For existing objects, collapse the inline if no entry exists."""
+
+        self.classes = [] if obj is None else ["collapse"]
+
+        formset = super().get_formset(request, obj, **kwargs)
+
+
+        if "agent_category" in formset.form.base_fields:
+            formset.form.base_fields["agent_category"].initial = getattr(
+                self.parent_model, "_bioagent_register_entry_default_category", ""
+            )
+        if "infectious" in formset.form.base_fields:
+            formset.form.base_fields["infectious"].initial = "-"
+
+        return formset
+
+    def get_readonly_fields(self, request, obj=None):
+        """Make fields read-only if user is not elevated or creator"""
+
+        if obj is None or (
+            request.user == obj.created_by
+            or request.user.is_elevated_user
+            or request.user.has_perm(
+                f"{obj._meta.app_label}.change_{obj._meta.model_name}",
+                obj,
+            )
+        ):
+            return []
+
+        return getattr(obj, "_bioagent_register_entry_fields", self.fields)
+
+
+class BiologicalAgentRegistryEntryRelatedInlineAdminMixin(admin.TabularInline):
+    """Inline to view/add biological agent registry entry fields in a tabular format"""
+
+    form = InlineFormForBiologicalAgentRegistryFields
+    formset = FormSetForBiologicalAgentRegistryFields
+    template = "admin/collection/tabular_inline_with_biological_agent_registry.html"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        # Get the biological agent registry fields from the parent model
+        self.biological_agent_fields = getattr(
+            self.parent_model, "_bioagent_register_entry_fields", []
+        )
+
+    def get_biological_agent_fields(self):
+        """Get the biological agent registry fields from the parent model"""
+        return self.biological_agent_fields
+
+    def get_formset(self, request, obj=None, **kwargs):
+        formset = super().get_formset(request, obj, **kwargs)
+        formset.registry_fields = tuple(self.get_biological_agent_fields())
+
+        if "biological_agent_agent_category" in formset.form.base_fields:
+            formset.form.base_fields[
+                "biological_agent_agent_category"
+            ].initial = getattr(
+                self.parent_model, "_bioagent_register_entry_default_category", ""
+            )
+        if "biological_agent_infectious" in formset.form.base_fields:
+            formset.form.base_fields["biological_agent_infectious"].initial = "-"
+
+        return formset
+
+    def get_fieldsets(self, request, obj=None):
+        """Get the fieldsets for the inline, including the biological agent registry fields"""
+
+        return (
+            (
+                None,
+                {"fields": self.get_fields(request, obj)},
+            ),
+            (
+                "Biological agent register",
+                {
+                    "fields": tuple(
+                        f"biological_agent_{field}"
+                        for field in self.get_biological_agent_fields()
+                    ),
+                },
+            ),
+        )

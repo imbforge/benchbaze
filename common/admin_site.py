@@ -273,3 +273,8 @@ admin_site.register(CollectionLocationName, CollectionLocationNameAdmin)
 admin_site.register(OtherBacteriumStrain, OtherBacteriumStrainAdmin)
 
 admin_site.register(Approval, ApprovalAdmin)
+
+from compliance.admin import BiologicalAgentRegisterEntryAdmin
+from compliance.models import BiologicalAgentRegisterEntry
+
+admin_site.register(BiologicalAgentRegisterEntry, BiologicalAgentRegisterEntryAdmin)

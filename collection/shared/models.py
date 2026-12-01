@@ -11,7 +11,6 @@ from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.db.models.base import ModelBase
 from django.forms import ValidationError
-from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django.utils.text import capfirst
@@ -26,9 +25,10 @@ from collection.shared.map_dna.utils.common import (
 )
 from common.actions import export_action_tsv, export_action_xlsx
 from common.models import HistoryFieldMixin, SaveWithoutHistoricalRecordMixin
+from common.utilities import get_obj_admin_change_url
 from formz.actions import formz_as_html
 
-from ..storage.models import Location
+from collection.storage.models import Location
 from .actions import create_n0jtt_zebra_label
 
 FILE_SIZE_LIMIT_MB = getattr(settings, "FILE_SIZE_LIMIT_MB", 2)
@@ -239,6 +239,12 @@ class FormZFieldsMixin(models.Model):
     # Static properties
     _show_formz = True
     _actions = [formz_as_html]
+    _bioagent_register_entry_fields = [
+        "agent_category",
+        "sensitizing",
+        "toxic",
+        "risk_group",
+    ]
 
     @property
     def formz_species(self):
@@ -277,6 +283,16 @@ class FormZFieldsMixin(models.Model):
     @property
     def show_formz(self):
         return self._show_formz
+
+    def get_name_for_bioagent_registry_link(self):
+        """Return the pretty name of the object for the bioagent registry"""
+
+        return f'{capfirst(self._meta.verbose_name)} [<a href="{get_obj_admin_change_url(self)}">{self}</a>]'
+
+    def get_name_for_bioagent_registry_text(self):
+        """Return the pretty name of the object for the bioagent registry"""
+
+        return f'{capfirst(self._meta.verbose_name)} [{self}]'
 
 
 class InfoSheetMaxSizeMixin:
@@ -530,10 +546,7 @@ class CommonCollectionModelPropertiesMixin:
     def url_admin(self):
         """Returns the url to the admin change page for this record"""
 
-        return reverse(
-            f"admin:{self._meta.app_label}_{self._meta.model_name}_change",
-            args=(self.pk,),
-        )
+        return get_obj_admin_change_url(self)
 
     @property
     def all_instock_viruses(self):
@@ -689,3 +702,23 @@ class BaseCollectionModel(
             pass
 
         super().save(force_insert, force_update, using, update_fields)
+
+
+class GetNameBioagentRegisterRelatedMixin:
+    """Mixin for models that have a parent and child object, to get a name for the bioagent registry"""
+
+    def get_name_for_bioagent_registry_link(self):
+        """Return the pretty name of the object for the bioagent registry"""
+
+        return (
+            f'{capfirst(self._parent_obj._meta.verbose_name)} [<a href="{get_obj_admin_change_url(self._parent_obj)}">{self._parent_obj}</a>] + '
+            + f'{capfirst(self._child_obj._meta.verbose_name)} [<a href="{get_obj_admin_change_url(self._child_obj)}">{self._child_obj}</a>]'
+        )
+
+    def get_name_for_bioagent_registry_text(self):
+        """Return the pretty name of the object for the bioagent registry"""
+
+        return (
+            f'{capfirst(self._parent_obj._meta.verbose_name)} [{self._parent_obj}] + '
+            + f'{capfirst(self._child_obj._meta.verbose_name)} [{self._child_obj}]'
+        )

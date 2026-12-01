@@ -1,26 +1,29 @@
 from django.utils.safestring import mark_safe
 
-from common.admin import (
-    AddDocFileInlineMixin,
-    DocFileInlineMixin,
-    GetParentObjectInlineMixin,
-)
-
-from ..sacerevisiaestrain.models import (
+from collection.sacerevisiaestrain.models import (
     SaCerevisiaeStrainDoc,
     SaCerevisiaeStrainEpisomalPlasmid,
 )
-from ..shared.admin import (
+from collection.shared.admin import (
     AddLocationInline,
+    BiologicalAgentRegistryEntryFormSetInline,
+    BiologicalAgentRegistryEntryRelatedInlineAdminMixin,
     CollectionUserProtectionAdmin,
     CustomGuardedModelAdmin,
     LocationInline,
     SortAutocompleteResultsId,
 )
+from common.admin import (
+    AddDocFileInlineMixin,
+    DocFileInlineMixin,
+)
+
 from .search import SaCerevisiaeStrainQLSchema
 
 
-class SaCerevisiaeStrainEpisomalPlasmidInline(GetParentObjectInlineMixin):
+class SaCerevisiaeStrainEpisomalPlasmidInline(
+    BiologicalAgentRegistryEntryRelatedInlineAdminMixin
+):
     autocomplete_fields = ["plasmid", "formz_projects"]
     model = SaCerevisiaeStrainEpisomalPlasmid
     verbose_name_plural = mark_safe(
@@ -34,24 +37,27 @@ class SaCerevisiaeStrainEpisomalPlasmidInline(GetParentObjectInlineMixin):
         "id",
     )
     extra = 0
-    template = "admin/tabular.html"
+    fields = (
+        "plasmid",
+        "present_in_stocked_strain",
+        "formz_projects",
+        "created_date",
+        "destroyed_date",
+    )
 
-    def get_queryset(self, request):
-        """Modify to conditionally collapse inline if there is an episomal
-        plasmid in the -80 stock"""
+    def get_formset(self, request, obj=None, **kwargs):
+        """Conditionally collapse the inline if there is stocked episomal plasmid"""
+        self.classes = []
 
-        self.classes = ["collapse"]
-
-        parent_object = self.get_parent_object(request)
-        if parent_object:
-            parent_obj_episomal_plasmids = parent_object.episomal_plasmids.all()
-            if parent_obj_episomal_plasmids.filter(
+        if (
+            obj is not None
+            and not obj.episomal_plasmids.filter(
                 sacerevisiaestrainepisomalplasmid__present_in_stocked_strain=True
-            ):
-                self.classes = []
-        else:
-            self.classes = []
-        return super().get_queryset(request)
+            ).exists()
+        ):
+            self.classes = ["collapse"]
+
+        return super().get_formset(request, obj, **kwargs)
 
 
 class SaCerevisiaeStrainDocInline(DocFileInlineMixin):
@@ -73,6 +79,7 @@ class SaCerevisiaeStrainAdmin(
 ):
     djangoql_schema = SaCerevisiaeStrainQLSchema
     inlines = [
+        BiologicalAgentRegistryEntryFormSetInline,
         SaCerevisiaeStrainEpisomalPlasmidInline,
         LocationInline,
         AddLocationInline,

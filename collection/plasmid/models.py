@@ -222,7 +222,7 @@ class Plasmid(
             {"fields": _obj_specific_fields[:formz_projects_idx]},
         ],
         [
-            "FormZ",
+            "GMO REGISTER",
             {
                 "classes": tuple(),
                 "fields": _obj_specific_fields[formz_projects_idx:],
@@ -238,13 +238,14 @@ class Plasmid(
             },
         ],
         [
-            "FormZ",
+            "GMO REGISTER",
             {
                 "classes": (("collapse",)),
                 "fields": _obj_specific_fields[formz_projects_idx:],
             },
         ],
     ]
+    _bioagent_register_entry_default_category = "microorganism"
 
     # Methods
     def __str__(self):

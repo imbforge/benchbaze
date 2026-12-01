@@ -4,9 +4,10 @@ from django.utils.html import format_html
 
 from common.admin import AddDocFileInlineMixin, DocFileInlineMixin
 
-from ..plasmid.admin import PlasmidAdmin
-from ..shared.admin import (
+from collection.plasmid.admin import PlasmidAdmin
+from collection.shared.admin import (
     AddLocationInline,
+    BiologicalAgentRegistryEntryFormSetInline,
     CollectionUserProtectionAdmin,
     CustomGuardedModelAdmin,
     LocationInline,
@@ -67,6 +68,7 @@ class WormStrainAdmin(
 ):
     djangoql_schema = WormStrainQLSchema
     inlines = [
+        BiologicalAgentRegistryEntryFormSetInline,
         WormStrainGenotypingAssayInline,
         AddWormStrainGenotypingAssayInline,
         LocationInline,

@@ -1,20 +1,21 @@
 from django.contrib import admin
 from django.utils.safestring import mark_safe
 
-from common.admin import (
-    AddDocFileInlineMixin,
-    DocFileInlineMixin,
-    GetParentObjectInlineMixin,
-)
-from formz.models import Species
-
-from ..shared.admin import (
+from collection.shared.admin import (
     AddLocationInline,
+    BiologicalAgentRegistryEntryFormSetInline,
+    BiologicalAgentRegistryEntryRelatedInlineAdminMixin,
     CollectionUserProtectionAdmin,
     CustomGuardedModelAdmin,
     LocationInline,
     SortAutocompleteResultsId,
 )
+from common.admin import (
+    AddDocFileInlineMixin,
+    DocFileInlineMixin,
+)
+from formz.models import Species
+
 from .models import CellLineDoc, CellLineEpisomalPlasmid, CellLineVirusTransient
 from .search import CellLineQLSchema
 
@@ -82,7 +83,9 @@ class AddCellLineDocInline(AddDocFileInlineMixin):
     fields = ["description", "date_of_test", "name", "comment"]
 
 
-class CellLineEpisomalPlasmidInline(GetParentObjectInlineMixin):
+class CellLineEpisomalPlasmidInline(
+    BiologicalAgentRegistryEntryRelatedInlineAdminMixin
+):
     autocomplete_fields = ["plasmid", "formz_projects"]
     model = CellLineEpisomalPlasmid
     verbose_name_plural = mark_safe(
@@ -92,28 +95,31 @@ class CellLineEpisomalPlasmidInline(GetParentObjectInlineMixin):
     )
     verbose_name = "Episomal Plasmid"
     extra = 0
-    template = "admin/tabular.html"
+    fields = (
+        "plasmid",
+        "s2_work_episomal_plasmid",
+        "formz_projects",
+        "created_date",
+        "destroyed_date",
+    )
 
-    def get_queryset(self, request):
-        """Do not show as collapsed in add view"""
+    def get_formset(self, request, obj=None, **kwargs):
+        """Conditionally collapse the inline if an episomal plasmid is for S2 work"""
+        self.classes = []
 
-        parent_object = self.get_parent_object(request)
-        self.classes = ["collapse"]
-
-        if parent_object:
-            parent_obj_episomal_plasmids = parent_object.episomal_plasmids.all()
-            if parent_obj_episomal_plasmids.filter(
+        if (
+            obj is not None
+            and not obj.episomal_plasmids.filter(
                 celllineepisomalplasmid__s2_work_episomal_plasmid=True
-            ):
-                self.classes = None
-        else:
-            self.classes = None
-        return super().get_queryset(request)
+            ).exists()
+        ):
+            self.classes = ["collapse"]
+
+        return super().get_formset(request, obj, **kwargs)
 
 
-class CellLineVirusTransientInline(GetParentObjectInlineMixin):
+class CellLineVirusTransientInline(BiologicalAgentRegistryEntryRelatedInlineAdminMixin):
     extra = 0
-    template = "admin/tabular.html"
     model = CellLineVirusTransient
     autocomplete_fields = ["virus_mammalian", "virus_insect", "formz_projects"]
     fields = [
@@ -125,20 +131,19 @@ class CellLineVirusTransientInline(GetParentObjectInlineMixin):
     verbose_name_plural = "Viruses (transient)"
     verbose_name = "Virus (transient)"
 
-    def get_queryset(self, request):
-        """Do not show as collapsed in add view if there are safety level 2 viruses"""
-        parent_object = self.get_parent_object(request)
-        self.classes = ["collapse"]
+    def get_formset(self, request, obj=None, **kwargs):
+        """Conditionally collapse the inline if there are no viruses in the cell line with safety level > 1"""
+        self.classes = []
 
         if (
-            parent_object
-            and parent_object.viruses_transient.filter(
+            obj is not None
+            and not obj.viruses_transient.filter(
                 formz_projects__safety_level__gt=1
             ).exists()
         ):
-            self.classes = None
+            self.classes = ["collapse"]
 
-        return super().get_queryset(request)
+        return super().get_formset(request, obj, **kwargs)
 
 
 class CellLineAdmin(
@@ -148,6 +153,7 @@ class CellLineAdmin(
 ):
     djangoql_schema = CellLineQLSchema
     inlines = [
+        BiologicalAgentRegistryEntryFormSetInline,
         CellLineEpisomalPlasmidInline,
         CellLineVirusTransientInline,
         LocationInline,

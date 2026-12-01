@@ -1,12 +1,13 @@
-from common.admin import AddDocFileInlineMixin, DocFileInlineMixin
-
-from ..shared.admin import (
+from collection.shared.admin import (
     AddLocationInline,
+    BiologicalAgentRegistryEntryFormSetInline,
     CollectionUserProtectionAdmin,
     CustomGuardedModelAdmin,
     LocationInline,
     SortAutocompleteResultsId,
 )
+from common.admin import AddDocFileInlineMixin, DocFileInlineMixin
+
 from .forms import VirusInsectForm, VirusMammalianForm
 from .models import VirusInsectDoc, VirusMammalianDoc
 from .search import VirusInsectQLSchema, VirusMammalianQLSchema
@@ -42,6 +43,7 @@ class VirusMammalianAdmin(
     form = VirusMammalianForm
     djangoql_schema = VirusMammalianQLSchema
     inlines = [
+        BiologicalAgentRegistryEntryFormSetInline,
         LocationInline,
         AddLocationInline,
         VirusMammalianDocInline,
@@ -56,6 +58,7 @@ class VirusInsectAdmin(
     form = VirusInsectForm
     djangoql_schema = VirusInsectQLSchema
     inlines = [
+        BiologicalAgentRegistryEntryFormSetInline,
         LocationInline,
         AddLocationInline,
         VirusInsectDocInline,
