@@ -104,9 +104,9 @@ class UserPropertiesTest(FastTenantTestCase):
         user = self._user_in_group("Order manager")
         self.assertTrue(user.is_order_manager)
 
-    def test_is_formz_manager(self):
+    def test_is_compliance_manager(self):
         user = self._user_in_group("FormZ manager")
-        self.assertTrue(user.is_formz_manager)
+        self.assertTrue(user.is_compliance_manager)
 
     def test_is_approval_manager(self):
         user = self._user_in_group("Approval manager")

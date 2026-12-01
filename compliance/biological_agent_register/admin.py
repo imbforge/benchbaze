@@ -2,14 +2,17 @@ from django.contrib import admin
 from djangoql.admin import DjangoQLSearchMixin
 
 from common.admin import SimpleHistoryWithSummaryAdmin
+from compliance.biological_agent_register.models import BiologicalAgentRegisterEntry
 from compliance.biological_agent_register.search import (
     BiologicalAgentRegisterEntryQLSchema,
 )
 from compliance.biological_agent_register.utilities import (
     annotate_queryset_with_parent_species,
 )
+from common.admin_site import admin_site
 
 
+@admin.register(BiologicalAgentRegisterEntry, site=admin_site)
 class BiologicalAgentRegisterEntryAdmin(
     SimpleHistoryWithSummaryAdmin, DjangoQLSearchMixin, admin.ModelAdmin
 ):

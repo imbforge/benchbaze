@@ -20,7 +20,7 @@ def _make_plasmid(user, name="Test Plasmid"):
     plasmid = Plasmid.objects.create(
         name=name, selection="Amp", storage_type="bacteria", created_by=user
     )
-    plasmid.formz_ecoli_strains.add(ecoli)
+    plasmid.compliance_ecoli_strains.add(ecoli)
     return plasmid
 
 

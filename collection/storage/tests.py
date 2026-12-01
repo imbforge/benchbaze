@@ -1,13 +1,13 @@
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from django.forms import ValidationError
+from django_tenants.test.cases import FastTenantTestCase
 
 from collection.antibody.models import Antibody
 from collection.cellline.models import CellLine
 from collection.inhibitor.models import Inhibitor
 from collection.plasmid.models import Plasmid
-from formz.models import Species
-from django_tenants.test.cases import FastTenantTestCase
+from compliance.models import Species
 
 from .models import Location, LocationItem, LocationName, Storage
 
@@ -346,8 +346,8 @@ class LocationModelTest(FastTenantTestCase):
         with self.assertRaises(IntegrityError):
             _make_location(self.storage, self.loc_name, level=1)
 
-    def test_formz_label_returns_location_name(self):
-        self.assertEqual(self.location.formz_label, self.loc_name)
+    def test_compliance_label_returns_location_name(self):
+        self.assertEqual(self.location.compliance_label, self.loc_name)
 
     def test_storage_temperature_choices(self):
         """Test all storage temperature choices"""
@@ -747,12 +747,12 @@ class LocationItemModelTest(FastTenantTestCase):
         self.assertIn("A1", minimal)
         self.assertIn(str(self.location.level), minimal)
 
-    def test_formz_label_property(self):
-        """Test formz_label property"""
+    def test_compliance_label_property(self):
+        """Test compliance_label property"""
         item = _make_location_item(
             self.location, self.inhibitor, box="LabelBox", coordinate="B2"
         )
-        label = item.formz_label
+        label = item.compliance_label
         self.assertIn("LabelBox", label)
         self.assertIn("B2", label)
 
@@ -938,10 +938,10 @@ class LocationItemModelTest(FastTenantTestCase):
             item.refresh_from_db()
             self.assertEqual(item.coordinate, expected)
 
-    def test_formz_label_without_coordinate(self):
-        """Test formz_label when only box is set"""
+    def test_compliance_label_without_coordinate(self):
+        """Test compliance_label when only box is set"""
         item = _make_location_item(self.location, self.inhibitor, box="OnlyBox")
-        label = item.formz_label
+        label = item.compliance_label
         self.assertIn("OnlyBox", label)
         self.assertIn(self.loc_name.name, label)
 

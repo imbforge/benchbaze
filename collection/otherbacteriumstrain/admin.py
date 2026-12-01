@@ -6,7 +6,7 @@ from collection.shared.admin import (
     LocationInline,
 )
 from common.admin import AddDocFileInlineMixin, DocFileInlineMixin
-from formz.models import Species
+from compliance.models import Species
 
 from .models import OtherBacteriumStrainDoc
 from .search import OtherBacteriumStrainQLSchema

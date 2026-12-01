@@ -115,9 +115,9 @@ class ScPombeStrain(
         "history_cassette_plasmids": "collection.Plasmid",
         "history_episomal_plasmids": "collection.Plasmid",
         "history_all_plasmids_in_stocked_strain": "collection.Plasmid",
-        "history_formz_projects": "formz.Project",
-        "history_formz_gentech_methods": "formz.GenTechMethod",
-        "history_sequence_features": "formz.SequenceFeature",
+        "history_compliance_projects": "compliance.Project",
+        "history_compliance_gentech_methods": "compliance.GenTechMethod",
+        "history_sequence_features": "compliance.SequenceFeature",
         "history_documents": "collection.ScPombeStrainDoc",
         "history_locations": "collection.LocationItem",
     }
@@ -142,8 +142,8 @@ class ScPombeStrain(
         "parent_2",
         "integrated_plasmids",
         "cassette_plasmids",
-        "formz_projects",
-        "formz_gentech_methods",
+        "compliance_projects",
+        "compliance_gentech_methods",
         "sequence_features",
     ]
     _export_field_names = [
@@ -199,9 +199,9 @@ class ScPombeStrain(
         "phenotype",
         "received_from",
         "comment",
-        "formz_projects",
-        "formz_risk_group",
-        "formz_gentech_methods",
+        "compliance_projects",
+        "compliance_risk_group",
+        "compliance_gentech_methods",
         "sequence_features",
         "destroyed_date",
     ]
@@ -294,7 +294,7 @@ class ScPombeStrain(
         return self.all_instock_plasmids.order_by("id").values_list("id", flat=True)
 
     @property
-    def formz_genotype(self):
+    def compliance_genotype(self):
         return self.genotype
 
     @property
@@ -318,8 +318,10 @@ class ScPombeStrainEpisomalPlasmid(GetNameBioagentRegisterRelatedMixin, models.M
     present_in_stocked_strain = models.BooleanField(
         "present in -80° C stock?", default=False
     )
-    formz_projects = models.ManyToManyField(
-        "formz.Project", related_name="%(class)s_episomal_plasmid_projects", blank=True
+    compliance_projects = models.ManyToManyField(
+        "compliance.Project",
+        related_name="%(class)s_episomal_plasmid_projects",
+        blank=True,
     )
     created_date = models.DateField("created", blank=True, null=True)
     destroyed_date = models.DateField("destroyed", blank=True, null=True)

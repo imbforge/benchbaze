@@ -4,7 +4,8 @@ from django.urls import reverse
 from django.utils.safestring import mark_safe
 from django.utils.text import capfirst
 
-from formz.models import Project
+from common.filters import ContentTypeFilter
+from compliance.models import Project
 from purchasing.models import Order
 
 from .actions import approve_all_new_orders, approve_records, notify_user_edits_required
@@ -14,7 +15,6 @@ from .search import (
     MessageExistsFilter,
     MessageSentFilter,
 )
-from common.filters import ContentTypeFilter
 
 
 class ApprovalAdmin(admin.ModelAdmin):
@@ -93,7 +93,7 @@ class ApprovalAdmin(admin.ModelAdmin):
             # Cache only projects led by the request.user/approval manager on each content object
             qs = qs.prefetch_related(
                 Prefetch(
-                    "content_object__formz_projects",
+                    "content_object__compliance_projects",
                     queryset=Project.objects.filter(
                         project_leader=request.user
                     ).distinct(),

@@ -24,7 +24,7 @@ from .search import SaCerevisiaeStrainQLSchema
 class SaCerevisiaeStrainEpisomalPlasmidInline(
     BiologicalAgentRegistryEntryRelatedInlineAdminMixin
 ):
-    autocomplete_fields = ["plasmid", "formz_projects"]
+    autocomplete_fields = ["plasmid", "compliance_projects"]
     model = SaCerevisiaeStrainEpisomalPlasmid
     verbose_name_plural = mark_safe(
         'Episomal plasmids <span style="text-transform:lowercase;">'
@@ -40,7 +40,7 @@ class SaCerevisiaeStrainEpisomalPlasmidInline(
     fields = (
         "plasmid",
         "present_in_stocked_strain",
-        "formz_projects",
+        "compliance_projects",
         "created_date",
         "destroyed_date",
     )
@@ -121,4 +121,4 @@ class SaCerevisiaeStrainAdmin(
         ) in SaCerevisiaeStrainEpisomalPlasmid.objects.filter(
             sacerevisiae_strain__id=form.instance.id
         ).filter(present_in_stocked_strain=True):
-            in_stock_episomal_plasmid.formz_projects.clear()
+            in_stock_episomal_plasmid.compliance_projects.clear()

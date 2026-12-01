@@ -19,7 +19,7 @@ from collection.shared.models import (
     ZebraLabelFieldsMixin,
 )
 from common.models import DocFileMixin
-from formz.models import ZkbsCellLine
+from compliance.models import ZkbsCellLine
 
 CELL_LINE_DOC_TYPE_CHOICES = (
     ("virus", "Virus test"),
@@ -75,7 +75,7 @@ class CellLine(
         null=True,
     )
     organism = models.ForeignKey(
-        "formz.Species",
+        "compliance.Species",
         verbose_name="organism",
         on_delete=models.PROTECT,
         null=True,
@@ -110,12 +110,12 @@ class CellLine(
         through="CellLineEpisomalPlasmid",
     )
     zkbs_cell_line = models.ForeignKey(
-        "formz.ZkbsCellLine",
+        "compliance.ZkbsCellLine",
         verbose_name="ZKBS database cell line",
         on_delete=models.PROTECT,
         null=True,
         blank=False,
-        help_text='If not applicable, choose none. <a href="/formz/zkbscellline/" '
+        help_text='If not applicable, choose none. <a href="/compliance/zkbscellline/" '
         'target="_blank">View all</a>',
     )
 
@@ -179,9 +179,9 @@ class CellLine(
         "parental_line",
         "integrated_plasmids",
         "viruses_mammalian_integrated",
-        "formz_projects",
+        "compliance_projects",
         "zkbs_cell_line",
-        "formz_gentech_methods",
+        "compliance_gentech_methods",
         "sequence_features",
     ]
     _obj_specific_fields = [
@@ -199,10 +199,10 @@ class CellLine(
         "viruses_mammalian_integrated",
         "description_comment",
         "s2_work",
-        "formz_projects",
-        "formz_risk_group",
+        "compliance_projects",
+        "compliance_risk_group",
         "zkbs_cell_line",
-        "formz_gentech_methods",
+        "compliance_gentech_methods",
         "sequence_features",
         "destroyed_date",
     ]
@@ -236,9 +236,9 @@ class CellLine(
     _history_array_fields = {
         "history_integrated_plasmids": "collection.Plasmid",
         "history_episomal_plasmids": "collection.Plasmid",
-        "history_formz_projects": "forms.FormZProject",
-        "history_formz_gentech_methods": "formz.GenTechMethod",
-        "history_sequence_features": "formz.SequenceFeature",
+        "history_compliance_projects": "forms.FormZProject",
+        "history_compliance_gentech_methods": "compliance.GenTechMethod",
+        "history_sequence_features": "compliance.SequenceFeature",
         "history_documents": "collection.CellLineDoc",
         "history_locations": "collection.LocationItem",
         "history_viruses_mammalian_integrated": "collection.VirusMammalian",
@@ -298,13 +298,13 @@ class CellLine(
         return self.all_instock_plasmids.order_by("id").values_list("id", flat=True)
 
     @property
-    def formz_species(self):
+    def compliance_species(self):
         species = self.organism
-        species.risk_group = self.formz_risk_group
+        species.risk_group = self.compliance_risk_group
         return species
 
     @property
-    def formz_s2_plasmids(self):
+    def compliance_s2_plasmids(self):
         return (
             self.celllineepisomalplasmid_set.filter(s2_work_episomal_plasmid=True)
             .distinct()
@@ -312,11 +312,11 @@ class CellLine(
         )
 
     @property
-    def formz_transfected(self):
+    def compliance_transfected(self):
         return True
 
     @property
-    def formz_virus_packaging_cell_line(self):
+    def compliance_virus_packaging_cell_line(self):
         try:
             virus_packaging_cell_line = ZkbsCellLine.objects.filter(
                 name__iexact="293T (HEK 293T)"
@@ -348,8 +348,8 @@ class CellLineEpisomalPlasmid(GetNameBioagentRegisterRelatedMixin, models.Model)
     plasmid = models.ForeignKey(
         "Plasmid", verbose_name="Plasmid", on_delete=models.PROTECT
     )
-    formz_projects = models.ManyToManyField(
-        "formz.Project", related_name="%(class)s_projects", blank=True
+    compliance_projects = models.ManyToManyField(
+        "compliance.Project", related_name="%(class)s_projects", blank=True
     )
     s2_work_episomal_plasmid = models.BooleanField(
         "Used for S2 work?",
@@ -410,12 +410,12 @@ class CellLineVirusTransient(
         null=True,
     )
 
-    formz_projects = models.ManyToManyField(
-        "formz.Project", related_name="%(class)s_projects", blank=False
+    compliance_projects = models.ManyToManyField(
+        "compliance.Project", related_name="%(class)s_projects", blank=False
     )
     created_date = models.DateField("created", blank=False, null=True)
     destroyed_date = models.DateField("destroyed", blank=True, null=True)
-    history = HistoricalRecords(m2m_fields=[formz_projects])
+    history = HistoricalRecords(m2m_fields=[compliance_projects])
 
     class Meta:
         verbose_name = "Cell line + Transient virus"

@@ -11,7 +11,7 @@ from rest_framework.test import APITestCase
 from collection.shared.admin import FieldSequenceFeature
 from common.admin_site import admin_site
 from common.model_clone import CustomClonableModelAdmin
-from formz.models import SequenceFeature
+from compliance.models import SequenceFeature
 from tenants.utils import TenantAPIClient
 
 from .models import Plasmid, PlasmidDoc

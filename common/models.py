@@ -12,22 +12,21 @@ from django.utils import timezone
 from django.utils.encoding import force_str
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
-from simple_history.models import HistoricalRecords
 from django_tenants.utils import get_current_tenant
-
+from simple_history.models import HistoricalRecords
 
 FILE_SIZE_LIMIT_MB = getattr(settings, "FILE_SIZE_LIMIT_MB", 2)
 OVE_URL = getattr(settings, "OVE_URL", "")
 MEDIA_URL = settings.MEDIA_URL
 MAX_UPLOAD_FILE_SIZE_MB = getattr(settings, "MAX_UPLOAD_FILE_SIZE_MB", 2)
 ALLOWED_DOC_FILE_EXTS = getattr(settings, "ALLOWED_DOC_FILE_EXTS", ["pdf"])
-LAB_MANAGER_GROUP = getattr(settings, "LAB_MANAGER_GROUP")
-GUEST_GROUP = getattr(settings, "GUEST_GROUP")
-ORDER_MANAGER_GROUP = getattr(settings, "ORDER_MANAGER_GROUP")
-FORMZ_MANAGER_GROUP = getattr(settings, "FORMZ_MANAGER_GROUP")
-REGULAR_LAB_MEMBER_GROUP = getattr(settings, "REGULAR_LAB_MEMBER_GROUP")
-PAST_MEMBER_GROUP = getattr(settings, "PAST_MEMBER_GROUP")
-APPROVAL_MANAGER_GROUP = getattr(settings, "APPROVAL_MANAGER_GROUP")
+LAB_MANAGER_GROUP = settings.LAB_MANAGER_GROUP
+GUEST_GROUP = settings.GUEST_GROUP
+ORDER_MANAGER_GROUP = settings.ORDER_MANAGER_GROUP
+COMPLIANCE_MANAGER_GROUP = settings.COMPLIANCE_MANAGER_GROUP
+REGULAR_LAB_MEMBER_GROUP = settings.REGULAR_LAB_MEMBER_GROUP
+PAST_MEMBER_GROUP = settings.PAST_MEMBER_GROUP
+APPROVAL_MANAGER_GROUP = settings.APPROVAL_MANAGER_GROUP
 
 
 class OwnUserManager(BaseUserManager):
@@ -110,8 +109,8 @@ class User(AbstractUser):
         return self.groups.filter(name=ORDER_MANAGER_GROUP).exists()
 
     @property
-    def is_formz_manager(self):
-        return self.groups.filter(name=FORMZ_MANAGER_GROUP).exists()
+    def is_compliance_manager(self):
+        return self.groups.filter(name=COMPLIANCE_MANAGER_GROUP).exists()
 
     @property
     def is_approval_manager(self):

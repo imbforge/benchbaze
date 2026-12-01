@@ -92,22 +92,22 @@ class Plasmid(
         blank=True,
     )
     vector_zkbs = models.ForeignKey(
-        "formz.ZkbsPlasmid",
+        "compliance.ZkbsPlasmid",
         verbose_name="ZKBS database vector",
         on_delete=models.PROTECT,
         blank=False,
         null=True,
         help_text="The backbone of the plasmid, from the ZKBS database. If not applicable, "
-        'choose none. <a href="/formz/zkbsplasmid/" target="_blank">View all</a>',
+        'choose none. <a href="/compliance/zkbsplasmid/" target="_blank">View all</a>',
     )
-    formz_ecoli_strains = models.ManyToManyField(
+    compliance_ecoli_strains = models.ManyToManyField(
         "EColiStrain",
         verbose_name="e. coli strains",
         related_name="%(class)s_ecoli_strains",
         blank=False,
     )
 
-    history_formz_ecoli_strains = ArrayField(
+    history_compliance_ecoli_strains = ArrayField(
         models.PositiveIntegerField(),
         verbose_name="e. coli strains",
         blank=True,
@@ -127,10 +127,10 @@ class Plasmid(
     _show_in_frontend = True
     _is_guarded_model = True
     _history_array_fields = {
-        "history_formz_projects": "formz.Project",
-        "history_formz_gentech_methods": "formz.GenTechMethod",
-        "history_sequence_features": "formz.SequenceFeature",
-        "history_formz_ecoli_strains": "collection.EColiStrain",
+        "history_compliance_projects": "compliance.Project",
+        "history_compliance_gentech_methods": "compliance.GenTechMethod",
+        "history_sequence_features": "compliance.SequenceFeature",
+        "history_compliance_ecoli_strains": "collection.EColiStrain",
         "history_documents": "collection.PlasmidDoc",
         "history_locations": "collection.LocationItem",
     }
@@ -156,11 +156,11 @@ class Plasmid(
     ]
     _autocomplete_fields = [
         "parent_vector",
-        "formz_projects",
+        "compliance_projects",
         "sequence_features",
         "vector_zkbs",
-        "formz_ecoli_strains",
-        "formz_gentech_methods",
+        "compliance_ecoli_strains",
+        "compliance_gentech_methods",
     ]
     _export_field_names = [
         "id",
@@ -207,25 +207,25 @@ class Plasmid(
         "reference",
         "storage_type",
         "map_dna",
-        "formz_projects",
-        "formz_risk_group",
+        "compliance_projects",
+        "compliance_risk_group",
         "vector_zkbs",
-        "formz_gentech_methods",
+        "compliance_gentech_methods",
         "sequence_features",
-        "formz_ecoli_strains",
+        "compliance_ecoli_strains",
         "destroyed_date",
     ]
-    formz_projects_idx = _obj_specific_fields.index("formz_projects")
+    compliance_projects_idx = _obj_specific_fields.index("compliance_projects")
     _add_view_fieldsets = [
         [
             None,
-            {"fields": _obj_specific_fields[:formz_projects_idx]},
+            {"fields": _obj_specific_fields[:compliance_projects_idx]},
         ],
         [
             "GMO REGISTER",
             {
                 "classes": tuple(),
-                "fields": _obj_specific_fields[formz_projects_idx:],
+                "fields": _obj_specific_fields[compliance_projects_idx:],
             },
         ],
     ]
@@ -233,7 +233,7 @@ class Plasmid(
         [
             None,
             {
-                "fields": _obj_specific_fields[:formz_projects_idx]
+                "fields": _obj_specific_fields[:compliance_projects_idx]
                 + _obj_unmodifiable_fields
             },
         ],
@@ -241,7 +241,7 @@ class Plasmid(
             "GMO REGISTER",
             {
                 "classes": (("collapse",)),
-                "fields": _obj_specific_fields[formz_projects_idx:],
+                "fields": _obj_specific_fields[compliance_projects_idx:],
             },
         ],
     ]

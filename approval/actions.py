@@ -23,7 +23,7 @@ def approve_records(modeladmin, request, queryset):
         """Approve a collection record that is not an oligo"""
 
         obj = approval.content_object
-        if request.user.id in obj.formz_projects.all().values_list(
+        if request.user.id in obj.compliance_projects.all().values_list(
             "project_leader__id", flat=True
         ):
             model = obj._meta.model

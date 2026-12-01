@@ -17,7 +17,7 @@ class Storage(models.Model):
         null=True,
     )
     species = models.ForeignKey(
-        "formz.Species",
+        "compliance.Species",
         verbose_name="species",
         on_delete=models.PROTECT,
         null=True,
@@ -178,7 +178,7 @@ class Location(models.Model):
         super().save(force_insert, force_update, using, update_fields)
 
     @property
-    def formz_label(self):
+    def compliance_label(self):
         return self.name
 
 
@@ -323,7 +323,7 @@ class LocationItem(models.Model):
         return f"({self.location.level}) {self.location.name} {'-'.join([self.box, self.coordinate])}"
 
     @property
-    def formz_label(self):
+    def compliance_label(self):
         return " | ".join(
             [str(e) for e in [self.location.name, self.box, self.coordinate] if e]
         )

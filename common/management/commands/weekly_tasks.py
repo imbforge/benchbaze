@@ -88,7 +88,7 @@ class Command(BaseCommand):
             return
 
         # Get project leader emails for the pending approval records
-        project_leader_emails = self.get_formz_project_leader_emails(
+        project_leader_emails = self.get_compliance_project_leader_emails(
             records_to_be_approved
         )
         if not project_leader_emails:
@@ -139,7 +139,7 @@ class Command(BaseCommand):
             )
         )
 
-    def get_formz_project_leader_emails(self, qs):
+    def get_compliance_project_leader_emails(self, qs):
         """Returns project leader emails for given approval queryset."""
 
         # Exclude certain content types from the queryset
@@ -149,7 +149,7 @@ class Command(BaseCommand):
         # Collect project leader IDs from the approval records
         for approval_obj in qs:
             project_leader_ids = list(
-                approval_obj.content_object.formz_projects.all().values_list(
+                approval_obj.content_object.compliance_projects.all().values_list(
                     "project_leader", flat=True
                 )
             )

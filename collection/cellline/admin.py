@@ -14,7 +14,7 @@ from common.admin import (
     AddDocFileInlineMixin,
     DocFileInlineMixin,
 )
-from formz.models import Species
+from compliance.models import Species
 
 from .models import CellLineDoc, CellLineEpisomalPlasmid, CellLineVirusTransient
 from .search import CellLineQLSchema
@@ -86,7 +86,7 @@ class AddCellLineDocInline(AddDocFileInlineMixin):
 class CellLineEpisomalPlasmidInline(
     BiologicalAgentRegistryEntryRelatedInlineAdminMixin
 ):
-    autocomplete_fields = ["plasmid", "formz_projects"]
+    autocomplete_fields = ["plasmid", "compliance_projects"]
     model = CellLineEpisomalPlasmid
     verbose_name_plural = mark_safe(
         'Transiently transfected plasmids <span style="text-transform:lowercase;">'
@@ -98,7 +98,7 @@ class CellLineEpisomalPlasmidInline(
     fields = (
         "plasmid",
         "s2_work_episomal_plasmid",
-        "formz_projects",
+        "compliance_projects",
         "created_date",
         "destroyed_date",
     )
@@ -121,10 +121,10 @@ class CellLineEpisomalPlasmidInline(
 class CellLineVirusTransientInline(BiologicalAgentRegistryEntryRelatedInlineAdminMixin):
     extra = 0
     model = CellLineVirusTransient
-    autocomplete_fields = ["virus_mammalian", "virus_insect", "formz_projects"]
+    autocomplete_fields = ["virus_mammalian", "virus_insect", "compliance_projects"]
     fields = [
         ("virus_mammalian", "virus_insect"),
-        "formz_projects",
+        "compliance_projects",
         "created_date",
         "destroyed_date",
     ]
@@ -138,7 +138,7 @@ class CellLineVirusTransientInline(BiologicalAgentRegistryEntryRelatedInlineAdmi
         if (
             obj is not None
             and not obj.viruses_transient.filter(
-                formz_projects__safety_level__gt=1
+                compliance_projects__safety_level__gt=1
             ).exists()
         ):
             self.classes = ["collapse"]

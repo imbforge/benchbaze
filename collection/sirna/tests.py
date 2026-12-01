@@ -4,11 +4,11 @@ from unittest.mock import Mock
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.forms import ValidationError
+from django_tenants.test.cases import FastTenantTestCase
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from formz.models import Species
-from django_tenants.test.cases import FastTenantTestCase
+from compliance.models import Species
 from tenants.utils import TenantAPIClient
 
 from .models import SiRna, SiRnaDoc

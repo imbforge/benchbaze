@@ -59,8 +59,8 @@ class EColiStrain(
     purpose = models.TextField("purpose", blank=True)
     note = models.TextField("note", max_length=255, blank=True)
 
-    formz_gentech_methods = None
-    history_formz_gentech_methods = None
+    compliance_gentech_methods = None
+    history_compliance_gentech_methods = None
 
     # Static properties
     _model_abbreviation = "ec"
@@ -71,8 +71,8 @@ class EColiStrain(
     _storage_requires_species = "Escherichia coli"
     _frontend_verbose_plural = _show_in_frontend
     _history_array_fields = {
-        "history_formz_projects": "formz.Project",
-        "history_sequence_features": "formz.SequenceFeature",
+        "history_compliance_projects": "compliance.Project",
+        "history_sequence_features": "compliance.SequenceFeature",
         "history_documents": "collection.EColiStrainDoc",
         "history_locations": "collection.LocationItem",
     }
@@ -88,7 +88,7 @@ class EColiStrain(
     ]
     _list_display_frozen = _search_fields
     _list_display = ["resistance", "us_e", "purpose", "approval_formatted"]
-    _autocomplete_fields = ["formz_projects", "sequence_features"]
+    _autocomplete_fields = ["compliance_projects", "sequence_features"]
     _export_field_names = [
         "id",
         "name",
@@ -111,8 +111,8 @@ class EColiStrain(
         "us_e",
         "purpose",
         "note",
-        "formz_projects",
-        "formz_risk_group",
+        "compliance_projects",
+        "compliance_risk_group",
         "sequence_features",
         "destroyed_date",
     ]

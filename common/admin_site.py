@@ -57,8 +57,8 @@ from collection.models import (
 )
 from collection.models import LocationName as CollectionLocationName
 from collection.models import Storage as CollectionStorage
+from compliance.gmo_register.mixins import ComplianceAdminSiteMixin
 from formz.admin import (
-    FormZAdminSite,
     GenTechMethodAdmin,
     NucleicAcidPurityAdmin,
     NucleicAcidRiskAdmin,
@@ -111,7 +111,7 @@ from .admin import OwnUserAdmin
 User = get_user_model()
 
 
-class OwnAdminSite(OrderAdminSite, FormZAdminSite, admin.AdminSite):
+class OwnAdminSite(OrderAdminSite, ComplianceAdminSiteMixin, admin.AdminSite):
     """Create a custom admin site called OwnAdminSite"""
 
     # Text to put at the top of the admin index page.
@@ -131,7 +131,7 @@ class OwnAdminSite(OrderAdminSite, FormZAdminSite, admin.AdminSite):
         # Note that custom urls get pushed to the list (not appended)
         # This doesn't work with urls += ...
         urls = (
-            super().get_formz_urls()
+            super().get_compliance_urls()
             + super().get_order_urls()
             + [
                 re_path(r"uploads/(?P<url_path>.*)$", self.admin_view(self.uploads)),
@@ -273,8 +273,3 @@ admin_site.register(CollectionLocationName, CollectionLocationNameAdmin)
 admin_site.register(OtherBacteriumStrain, OtherBacteriumStrainAdmin)
 
 admin_site.register(Approval, ApprovalAdmin)
-
-from compliance.admin import BiologicalAgentRegisterEntryAdmin
-from compliance.models import BiologicalAgentRegisterEntry
-
-admin_site.register(BiologicalAgentRegisterEntry, BiologicalAgentRegisterEntryAdmin)

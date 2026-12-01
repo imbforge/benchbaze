@@ -11,7 +11,7 @@ from collection.shared.models import (
     LocationMixin,
 )
 from common.models import DocFileMixin
-from formz.models import Species
+from compliance.models import Species
 
 # Static properties
 VIRUS_BASE_LIST_DISPLAY = [
@@ -36,11 +36,11 @@ VIRUS_BASE_EXPORT_FIELD_NAMES = [
     "locations",
 ]
 VIRUS_BASE_AUTOCOMPLETE_FIELDS = [
-    "formz_projects",
+    "compliance_projects",
     "sequence_features",
     "helper_plasmids",
     "helper_cellline",
-    "formz_gentech_methods",
+    "compliance_gentech_methods",
 ]
 VIRUS_BASE_SPECIFIC_FIELDS = [
     "name",
@@ -52,16 +52,16 @@ VIRUS_BASE_SPECIFIC_FIELDS = [
     "helper_cellline",
     "construction",
     "note",
-    "formz_projects",
-    "formz_risk_group",
-    "formz_gentech_methods",
+    "compliance_projects",
+    "compliance_risk_group",
+    "compliance_gentech_methods",
     "sequence_features",
     "destroyed_date",
 ]
 VIRUS_BASE_HISTORY_ARRAY_FIELDS = {
-    "history_formz_projects": "formz.Project",
-    "history_formz_gentech_methods": "formz.GenTechMethod",
-    "history_sequence_features": "formz.SequenceFeature",
+    "history_compliance_projects": "compliance.Project",
+    "history_compliance_gentech_methods": "compliance.GenTechMethod",
+    "history_sequence_features": "compliance.SequenceFeature",
     "history_helper_plasmids": "collection.Plasmid",
     "history_locations": "collection.LocationItem",
 }
@@ -194,13 +194,13 @@ class VirusBase(
         return elements.distinct().order_by("name")
 
     @property
-    def formz_species(self):
+    def compliance_species(self):
         if self.helper_cellline:
             species = self.helper_cellline.organism
             species.virus_helper = self.helper_cellline
         else:
             species = Species(
-                common_name=self.get_type(), risk_group=self.formz_risk_group
+                common_name=self.get_type(), risk_group=self.compliance_risk_group
             )
 
         return species
@@ -274,17 +274,17 @@ class VirusMammalian(VirusBase):
     _autocomplete_fields = VIRUS_BASE_AUTOCOMPLETE_FIELDS.copy()
     _obj_specific_fields = VIRUS_BASE_SPECIFIC_FIELDS.copy()
     _obj_unmodifiable_fields = VIRUS_BASE_UNMODIFIABLE_FIELDS
-    formz_field_index = _obj_specific_fields.index("formz_projects")
+    compliance_field_index = _obj_specific_fields.index("compliance_projects")
     _add_view_fieldsets = [
         [
             None,
-            {"fields": _obj_specific_fields[:formz_field_index]},
+            {"fields": _obj_specific_fields[:compliance_field_index]},
         ],
         [
             "GMO REGISTER",
             {
                 "classes": tuple(),
-                "fields": _obj_specific_fields[formz_field_index:],
+                "fields": _obj_specific_fields[compliance_field_index:],
             },
         ],
     ]
@@ -292,7 +292,7 @@ class VirusMammalian(VirusBase):
         [
             None,
             {
-                "fields": _obj_specific_fields[:formz_field_index]
+                "fields": _obj_specific_fields[:compliance_field_index]
                 + _obj_unmodifiable_fields
             },
         ],
@@ -300,7 +300,7 @@ class VirusMammalian(VirusBase):
             "GMO REGISTER",
             {
                 "classes": (("collapse",)),
-                "fields": _obj_specific_fields[formz_field_index:],
+                "fields": _obj_specific_fields[compliance_field_index:],
             },
         ],
     ]
@@ -368,17 +368,17 @@ class VirusInsect(VirusBase):
         _export_field_names.index("helper_cellline"),
         "helper_ecolistrain",
     )
-    formz_field_index = _obj_specific_fields.index("formz_projects")
+    compliance_field_index = _obj_specific_fields.index("compliance_projects")
     _add_view_fieldsets = [
         [
             None,
-            {"fields": _obj_specific_fields[:formz_field_index]},
+            {"fields": _obj_specific_fields[:compliance_field_index]},
         ],
         [
             "GMO REGISTER",
             {
                 "classes": tuple(),
-                "fields": _obj_specific_fields[formz_field_index:],
+                "fields": _obj_specific_fields[compliance_field_index:],
             },
         ],
     ]
@@ -386,7 +386,7 @@ class VirusInsect(VirusBase):
         [
             None,
             {
-                "fields": _obj_specific_fields[:formz_field_index]
+                "fields": _obj_specific_fields[:compliance_field_index]
                 + _obj_unmodifiable_fields
             },
         ],
@@ -394,7 +394,7 @@ class VirusInsect(VirusBase):
             "GMO REGISTER",
             {
                 "classes": (("collapse",)),
-                "fields": _obj_specific_fields[formz_field_index:],
+                "fields": _obj_specific_fields[compliance_field_index:],
             },
         ],
     ]

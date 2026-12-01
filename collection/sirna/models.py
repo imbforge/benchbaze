@@ -54,7 +54,7 @@ class SiRna(
         "supplier siRNA ID", max_length=255, blank=False
     )
     species = models.ForeignKey(
-        "formz.Species",
+        "compliance.Species",
         verbose_name="organism",
         on_delete=models.PROTECT,
         null=True,

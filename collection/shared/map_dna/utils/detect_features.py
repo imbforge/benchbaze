@@ -7,7 +7,7 @@ from Bio.SeqRecord import SeqRecord
 from django.utils import timezone
 from sgffp import SgffReader, SgffWriter
 
-from formz.models import SequenceFeature
+from compliance.models import SequenceFeature
 
 from ..plannotate.plannotate.annotate import annotate as plannotate_annotate
 from .common import get_feature_label, get_map_dna_feature_names
@@ -57,16 +57,16 @@ def sgff_to_seqrecord(sgff_record):
             except (TypeError, ValueError):
                 pass
         if sgff_id is not None:
-            setattr(feature, "sgff_feature", features.get(sgff_id))
+            feature.sgff_feature = features.get(sgff_id)
             del feature.qualifiers["bb_sgff_feat_id"]
             # For now, let's delete parts as well, it comes from BioPython
             # and we already have this information in sgff_feature
             if "parts" in feature.qualifiers:
                 del feature.qualifiers["parts"]
 
-    setattr(seq_record, "sgff_primer_hybridization_params", primer_hybridization_params)
-    setattr(seq_record, "sgff_primers", primers)
-    setattr(seq_record, "converted_from_sgff", True)
+    seq_record.sgff_primer_hybridization_params = primer_hybridization_params
+    seq_record.sgff_primers = primers
+    seq_record.converted_from_sgff = True
 
     return seq_record
 
@@ -344,7 +344,7 @@ def detect_map_dna_features(
             elif file_format in (".gbk", ".gb"):
                 seq_record = SeqIO.read(StringIO(file_content.decode()), "genbank")
         except Exception as e:
-            raise ValueError(f"Error parsing file: {str(e)}")
+            raise ValueError(f"Error parsing file: {e!s}")
     else:
         raise ValueError("Unsupported file content type. Expected bytes or SeqRecord.")
 

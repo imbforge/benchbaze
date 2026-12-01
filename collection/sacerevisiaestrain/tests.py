@@ -1,19 +1,126 @@
 from unittest import skip
 from unittest.mock import Mock
 
+from django.contrib.admin.helpers import InlineAdminFormSet
+from django.contrib.admin.sites import AdminSite
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.forms import ValidationError
+from django.template.loader import render_to_string
+from django.test import RequestFactory, SimpleTestCase
 from django_tenants.test.cases import FastTenantTestCase
 from rest_framework import status
 from rest_framework.test import APITestCase
 
 from tenants.utils import TenantAPIClient
 
+from .admin import SaCerevisiaeStrainEpisomalPlasmidInline
 from .models import SaCerevisiaeStrain, SaCerevisiaeStrainDoc
 
 User = get_user_model()
 _SC_COUNTER = 0
+
+
+class EpisomalPlasmidInlineRenderingTests(SimpleTestCase):
+    def setUp(self):
+        self.request = RequestFactory().get("/")
+        self.request.user = Mock()
+        self.request.user.has_perm.return_value = True
+        self.inline = SaCerevisiaeStrainEpisomalPlasmidInline(
+            SaCerevisiaeStrain, AdminSite()
+        )
+        self.parent = SaCerevisiaeStrain()
+        self.formset_class = self.inline.get_formset(self.request)
+
+    def render_inline(self, data=None):
+        formset = self.formset_class(data=data, instance=self.parent)
+        inline_formset = InlineAdminFormSet(
+            self.inline,
+            formset,
+            self.inline.get_fieldsets(self.request, self.parent),
+            model_admin=self.inline,
+        )
+        return formset, render_to_string(
+            self.inline.template, {"inline_admin_formset": inline_formset}
+        )
+
+    def test_empty_form_has_a_collapsible_registry_section(self):
+        _, html = self.render_inline()
+        headers, rows = html.split("</thead>", 1)
+
+        self.assertIn('data-inline-type="tabular"', html)
+        self.assertNotIn("column-biological_agent_", headers)
+        self.assertIn("<details>", rows)
+        self.assertIn("Entry Details", rows)
+        self.assertIn('class="registry-toggle registry-show">(Show)</span>', rows)
+        self.assertIn('class="registry-toggle registry-hide">(Hide)</span>', rows)
+        self.assertIn("-__prefix__-biological_agent_risk_group", rows)
+
+    def test_errors_open_registry_section_without_duplicate_messages(self):
+        prefix = self.formset_class.get_default_prefix()
+        data = {
+            f"{prefix}-TOTAL_FORMS": "1",
+            f"{prefix}-INITIAL_FORMS": "0",
+            f"{prefix}-MIN_NUM_FORMS": "0",
+            f"{prefix}-MAX_NUM_FORMS": "1000",
+            f"{prefix}-0-present_in_stocked_strain": "on",
+        }
+        formset, html = self.render_inline(data)
+
+        self.assertIn("<details open>", html)
+        self.assertEqual(len(formset.forms[0].errors["biological_agent_risk_group"]), 1)
+
+    def test_only_displayed_registry_fields_are_validated(self):
+        """Fields not shown by the inline (e.g. infectious) must not cause
+        invisible validation errors"""
+        prefix = self.formset_class.get_default_prefix()
+        data = {
+            f"{prefix}-TOTAL_FORMS": "1",
+            f"{prefix}-INITIAL_FORMS": "0",
+            f"{prefix}-MIN_NUM_FORMS": "0",
+            f"{prefix}-MAX_NUM_FORMS": "1000",
+            f"{prefix}-0-present_in_stocked_strain": "on",
+            f"{prefix}-0-biological_agent_agent_category": "False",
+            f"{prefix}-0-biological_agent_sensitizing": "False",
+            f"{prefix}-0-biological_agent_toxic": "False",
+            f"{prefix}-0-biological_agent_risk_group": "2",
+        }
+        formset, _ = self.render_inline(data)
+
+        self.assertNotIn("biological_agent_infectious", formset.forms[0].fields)
+        self.assertEqual(
+            set(formset.forms[0].errors) - {"plasmid"}, set(), formset.forms[0].errors
+        )
+
+    def test_registry_help_is_rendered_as_tooltips(self):
+        _, html = self.render_inline()
+        registry = html.split('<td class="biological-agent-registry">', 1)[1]
+        self.assertIn(
+            'class="help help-tooltip" width="10" height="10" '
+            'alt="(Causes damage to organs or tissues. Includes recombinant/expressed genes.)" '
+            'title="Causes damage to organs or tissues. Includes recombinant/expressed genes."',
+            registry,
+        )
+        self.assertNotIn('<div class="help">', registry)
+
+    def test_each_row_has_its_own_registry_section(self):
+        prefix = self.formset_class.get_default_prefix()
+        data = {
+            f"{prefix}-TOTAL_FORMS": "2",
+            f"{prefix}-INITIAL_FORMS": "0",
+            f"{prefix}-MIN_NUM_FORMS": "0",
+            f"{prefix}-MAX_NUM_FORMS": "1000",
+            f"{prefix}-0-present_in_stocked_strain": "on",
+            f"{prefix}-1-present_in_stocked_strain": "on",
+        }
+        _, html = self.render_inline(data)
+        first_row = html.split(f'id="{prefix}-0"', 1)[1].split("</tr>", 1)[0]
+        second_row = html.split(f'id="{prefix}-1"', 1)[1].split("</tr>", 1)[0]
+
+        for index, row in enumerate((first_row, second_row)):
+            self.assertEqual(row.count("<details"), 1)
+            self.assertIn(f"{prefix}-{index}-biological_agent_risk_group", row)
+            self.assertNotIn(f"{prefix}-{1 - index}-biological_agent_risk_group", row)
 
 
 def _make_sacerev(user, name=None, **kwargs):

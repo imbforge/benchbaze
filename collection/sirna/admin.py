@@ -2,7 +2,7 @@ from django.contrib.auth import get_user_model
 from django_better_admin_arrayfield.admin.mixins import DynamicArrayMixin
 
 from common.admin import AddDocFileInlineMixin, DocFileInlineMixin
-from formz.models import Species
+from compliance.models import Species
 
 from ..shared.admin import AddLocationInline, CollectionSimpleAdmin, LocationInline
 from .models import SiRnaDoc

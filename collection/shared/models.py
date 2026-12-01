@@ -23,12 +23,12 @@ from collection.shared.map_dna.utils.common import (
     get_map_dna_features_simple,
     get_map_dna_seqrecord,
 )
+from collection.storage.models import Location
 from common.actions import export_action_tsv, export_action_xlsx
 from common.models import HistoryFieldMixin, SaveWithoutHistoricalRecordMixin
 from common.utilities import get_obj_admin_change_url
-from formz.actions import formz_as_html
+from compliance.gmo_register.actions import formz_as_html
 
-from collection.storage.models import Location
 from .actions import create_n0jtt_zebra_label
 
 FILE_SIZE_LIMIT_MB = getattr(settings, "FILE_SIZE_LIMIT_MB", 2)
@@ -184,44 +184,44 @@ class FormZFieldsMixin(models.Model):
     class Meta:
         abstract = True
 
-    _formz_enable = True
+    _compliance_enable = True
 
     # Fields
-    formz_projects = models.ManyToManyField(
-        "formz.Project",
+    compliance_projects = models.ManyToManyField(
+        "compliance.Project",
         verbose_name="projects",
-        related_name="%(class)s_formz_projects",
+        related_name="%(class)s_compliance_projects",
         blank=False,
     )
-    formz_risk_group = models.PositiveSmallIntegerField(
+    compliance_risk_group = models.PositiveSmallIntegerField(
         "risk group", choices=((1, 1), (2, 2)), blank=False, null=True
     )
-    formz_gentech_methods = models.ManyToManyField(
-        "formz.GenTechMethod",
+    compliance_gentech_methods = models.ManyToManyField(
+        "compliance.GenTechMethod",
         verbose_name="genTech methods",
         help_text="The genetic method(s) used to create this record",
         related_name="%(class)s_gentech_methods",
         blank=True,
     )
     sequence_features = models.ManyToManyField(
-        "formz.SequenceFeature",
+        "compliance.SequenceFeature",
         verbose_name="sequence features",
         help_text="Use only when a feature is not present in the chosen plasmid(s), if any. "
         "Searching against the aliases of a feature is case-sensitive. "
-        '<a href="/formz/sequencefeature/" target="_blank">View all/Change</a>',
+        '<a href="/compliance/sequencefeature/" target="_blank">View all/Change</a>',
         related_name="%(class)s_sequence_features",
         blank=True,
     )
     destroyed_date = models.DateField("destroyed", blank=True, null=True)
 
-    history_formz_projects = ArrayField(
+    history_compliance_projects = ArrayField(
         models.PositiveIntegerField(),
         verbose_name="formZ projects",
         blank=True,
         null=True,
         default=list,
     )
-    history_formz_gentech_methods = ArrayField(
+    history_compliance_gentech_methods = ArrayField(
         models.PositiveIntegerField(),
         verbose_name="genTech methods",
         blank=True,
@@ -292,7 +292,7 @@ class FormZFieldsMixin(models.Model):
     def get_name_for_bioagent_registry_text(self):
         """Return the pretty name of the object for the bioagent registry"""
 
-        return f'{capfirst(self._meta.verbose_name)} [{self}]'
+        return f"{capfirst(self._meta.verbose_name)} [{self}]"
 
 
 class InfoSheetMaxSizeMixin:
@@ -719,6 +719,6 @@ class GetNameBioagentRegisterRelatedMixin:
         """Return the pretty name of the object for the bioagent registry"""
 
         return (
-            f'{capfirst(self._parent_obj._meta.verbose_name)} [{self._parent_obj}] + '
-            + f'{capfirst(self._child_obj._meta.verbose_name)} [{self._child_obj}]'
+            f"{capfirst(self._parent_obj._meta.verbose_name)} [{self._parent_obj}] + "
+            + f"{capfirst(self._child_obj._meta.verbose_name)} [{self._child_obj}]"
         )

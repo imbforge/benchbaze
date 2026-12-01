@@ -4,10 +4,11 @@ from unittest.mock import Mock
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.forms import ValidationError
+from django_tenants.test.cases import FastTenantTestCase
 from rest_framework import status
 from rest_framework.test import APITestCase
+
 from tenants.utils import TenantAPIClient
-from django_tenants.test.cases import FastTenantTestCase
 
 from .models import OtherBacteriumStrain, OtherBacteriumStrainDoc
 
@@ -209,14 +210,14 @@ class OtherBacteriumStrainModelTest(FastTenantTestCase):
         strain = _make_otherbacteriumstrain(self.user, name="Use Test", us_e="Research")
         self.assertEqual(strain.us_e, "Research")
 
-    def test_formz_species_property(self):
-        """Test formz_species property"""
+    def test_compliance_species_property(self):
+        """Test compliance_species property"""
         if self.strain.species is not None:
-            species_obj = self.strain.formz_species
+            species_obj = self.strain.compliance_species
             self.assertEqual(species_obj, self.strain.species)
         else:
             with self.assertRaises(AttributeError):
-                _ = self.strain.formz_species
+                _ = self.strain.compliance_species
 
 
 class OtherBacteriumStrainDocModelTest(FastTenantTestCase):

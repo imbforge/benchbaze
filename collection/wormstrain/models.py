@@ -17,7 +17,7 @@ from collection.shared.models import (
     ZebraLabelFieldsMixin,
 )
 from common.models import DocFileMixin
-from formz.models import Species
+from compliance.models import Species
 
 FILE_SIZE_LIMIT_MB = getattr(settings, "FILE_SIZE_LIMIT_MB", 2)
 
@@ -87,7 +87,7 @@ class WormStrainAllele(
         null=True,
     )
     made_by_method = models.ForeignKey(
-        "formz.GenTechMethod",
+        "compliance.GenTechMethod",
         verbose_name="made by method",
         related_name="%(class)s_made_by_method",
         help_text="The method used to create the allele",
@@ -109,10 +109,10 @@ class WormStrainAllele(
         blank=True,
     )
     sequence_features = models.ManyToManyField(
-        "formz.SequenceFeature",
+        "compliance.SequenceFeature",
         verbose_name="elements",
         help_text="Searching against the aliases of a sequence feature is case-sensitive. "
-        '<a href="/formz/sequencefeature/" target="_blank">View all/Change</a>',
+        '<a href="/compliance/sequencefeature/" target="_blank">View all/Change</a>',
         blank=True,
     )
 
@@ -143,7 +143,7 @@ class WormStrainAllele(
     german_name = "Allel"
     _backup = True
     _history_array_fields = {
-        "history_sequence_features": "formz.SequenceFeature",
+        "history_sequence_features": "compliance.SequenceFeature",
         "history_made_with_plasmids": "collection.Plasmid",
         "history_transgene_plasmids": "collection.Plasmid",
         "history_documents": "collection.WormStrainAlleleDoc",
@@ -388,9 +388,9 @@ class WormStrain(
     _history_array_fields = {
         "history_integrated_dna_plasmids": "collection.Plasmid",
         "history_integrated_dna_oligos": "collection.Oligo",
-        "history_formz_projects": "formz.Project",
-        "history_formz_gentech_methods": "formz.GenTechMethod",
-        "history_sequence_features": "formz.SequenceFeature",
+        "history_compliance_projects": "compliance.Project",
+        "history_compliance_gentech_methods": "compliance.GenTechMethod",
+        "history_sequence_features": "compliance.SequenceFeature",
         "history_genotyping_oligos": "collection.Oligo",
         "history_documents": "collection.WormStrainDoc",
         "history_alleles": "collection.WormStrainAllele",
@@ -458,8 +458,8 @@ class WormStrain(
     _autocomplete_fields = [
         "parent_1",
         "parent_2",
-        "formz_projects",
-        "formz_gentech_methods",
+        "compliance_projects",
+        "compliance_gentech_methods",
         "sequence_features",
         "alleles",
         "integrated_dna_plasmids",
@@ -487,9 +487,9 @@ class WormStrain(
         "location_freezer1",
         "location_freezer2",
         "location_backup",
-        "formz_projects",
-        "formz_risk_group",
-        "formz_gentech_methods",
+        "compliance_projects",
+        "compliance_risk_group",
+        "compliance_gentech_methods",
         "sequence_features",
         "destroyed_date",
     ]
@@ -613,14 +613,15 @@ class WormStrain(
         return self.history_all_plasmids_in_stocked_strain
 
     @property
-    def formz_species(self):
+    def compliance_species(self):
         species = Species(
-            latin_name=self.get_organism_display(), risk_group=self.formz_risk_group
+            latin_name=self.get_organism_display(),
+            risk_group=self.compliance_risk_group,
         )
         return species
 
     @property
-    def formz_genotype(self):
+    def compliance_genotype(self):
         return self.chromosomal_genotype
 
     def save(

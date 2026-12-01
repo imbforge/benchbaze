@@ -68,7 +68,7 @@ class Oligo(
     )
 
     sequence_features = models.ManyToManyField(
-        "formz.SequenceFeature",
+        "compliance.SequenceFeature",
         verbose_name="elements",
         related_name="%(class)s_sequence_features",
         blank=True,

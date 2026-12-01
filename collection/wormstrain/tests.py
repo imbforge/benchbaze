@@ -3,15 +3,14 @@ from unittest.mock import Mock
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django_tenants.test.cases import FastTenantTestCase
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from formz.models import GenTechMethod
+from compliance.models import GenTechMethod
+from tenants.utils import TenantAPIClient
 
 from .models import WormStrain, WormStrainAllele, WormStrainAlleleDoc, WormStrainDoc
-from tenants.utils import TenantAPIClient
-from django_tenants.test.cases import FastTenantTestCase
-
 
 User = get_user_model()
 

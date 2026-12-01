@@ -1,6 +1,6 @@
 from djangoql.schema import IntField, StrField
 
-from formz.models import Project as FormZProject
+from compliance.models import Project as FormZProject
 
 from ..shared.admin import (
     FieldCreated,
@@ -26,14 +26,14 @@ class CellLineSearchFieldEpisomalPlasmidFormZProject(StrField):
     """Search field for the short title of FormZ projects linked
     to episomal plasmids in a cell line"""
 
-    name = "episomal_plasmids_formz_projects_title"
+    name = "episomal_plasmids_compliance_projects_title"
     suggest_options = True
 
     def get_options(self, search):
         return FormZProject.objects.all().values_list("short_title", flat=True)
 
     def get_lookup_name(self):
-        return "celllineepisomalplasmid__formz_projects__short_title"
+        return "celllineepisomalplasmid__compliance_projects__short_title"
 
 
 class CellLineSearchFieldMammalianVirusId(IntField):

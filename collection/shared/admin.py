@@ -45,14 +45,14 @@ from common.admin import (
 )
 from common.model_clone import CustomClonableModelAdmin
 from common.search import check_search_length
-from formz.models import (
-    Project as FormZProject,
-)
-from formz.models import (
+from compliance.models import (
+    BiologicalAgentRegisterEntry,
     SequenceFeature,
     Species,
 )
-from compliance.models import BiologicalAgentRegisterEntry
+from compliance.models import (
+    Project as FormZProject,
+)
 
 from .forms import LocationCheckNumberInlineFormSet
 
@@ -298,7 +298,9 @@ class CollectionUserProtectionAdmin(CollectionBaseAdmin):
             if (
                 request.user.is_pi
                 and request.user.id
-                in obj.formz_projects.all().values_list("project_leader__id", flat=True)
+                in obj.compliance_projects.all().values_list(
+                    "project_leader__id", flat=True
+                )
             ):
                 original_last_changed_date_time = obj.last_changed_date_time
                 obj.created_approval_by_pi = True
@@ -332,7 +334,9 @@ class CollectionUserProtectionAdmin(CollectionBaseAdmin):
             if (
                 request.user.is_pi
                 and request.user.id
-                in obj.formz_projects.all().values_list("project_leader__id", flat=True)
+                in obj.compliance_projects.all().values_list(
+                    "project_leader__id", flat=True
+                )
             ):
                 obj.last_changed_approval_by_pi = True
                 if not obj.created_approval_by_pi:
@@ -385,15 +389,15 @@ class CollectionUserProtectionAdmin(CollectionBaseAdmin):
         change_view_fieldsets = self.change_view_fieldsets.copy()
         # For approval view, uncollapse FormZ section
         if request.GET.get("_approval", "") and self.show_formz:
-            formz_idx = next(
+            compliance_idx = next(
                 filter(
                     lambda f: f[1][0] == "GMO REGISTER",
                     enumerate(change_view_fieldsets),
                 ),
                 None,
             )
-            if formz_idx:
-                change_view_fieldsets[formz_idx[0]][1]["classes"] = tuple()
+            if compliance_idx:
+                change_view_fieldsets[compliance_idx[0]][1]["classes"] = tuple()
         self.fieldsets = change_view_fieldsets
 
         # If available, add plasmids in stocked strain to context
@@ -678,14 +682,14 @@ class FieldEpisomalPlasmidM2M(IntField):
 
 
 class FieldFormZProject(StrField):
-    name = "formz_projects_title"
+    name = "compliance_projects_title"
     suggest_options = True
 
     def get_options(self, search):
         return FormZProject.objects.all().values_list("short_title", flat=True)
 
     def get_lookup_name(self):
-        return "formz_projects__short_title"
+        return "compliance_projects__short_title"
 
 
 class FieldFormZSpecies(StrField):
@@ -882,7 +886,6 @@ class BiologicalAgentRegistryEntryFormSetInline(GenericStackedInline):
         self.classes = [] if obj is None else ["collapse"]
 
         formset = super().get_formset(request, obj, **kwargs)
-
 
         if "agent_category" in formset.form.base_fields:
             formset.form.base_fields["agent_category"].initial = getattr(

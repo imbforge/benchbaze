@@ -23,7 +23,7 @@ from collection.shared.forms import PersistentClearableFileInput
 from collection.shared.map_dna.utils.common import get_map_dna_feature_names
 from collection.shared.map_dna.utils.detect_features import detect_map_dna_features
 from common.admin import AddDocFileInlineMixin, DocFileInlineMixin
-from formz.models import SequenceFeature
+from compliance.models import SequenceFeature
 
 from .models import PlasmidDoc
 from .search import PlasmidQLSchema
@@ -55,7 +55,9 @@ class PlasmidAdmin(
             if (
                 request.user.is_pi
                 and request.user.id
-                in obj.formz_projects.all().values_list("project_leader__id", flat=True)
+                in obj.compliance_projects.all().values_list(
+                    "project_leader__id", flat=True
+                )
             ):
                 original_last_changed_date_time = obj.last_changed_date_time
                 obj.created_approval_by_pi = True
@@ -90,7 +92,9 @@ class PlasmidAdmin(
             if (
                 request.user.is_pi
                 and request.user.id
-                in obj.formz_projects.all().values_list("project_leader__id", flat=True)
+                in obj.compliance_projects.all().values_list(
+                    "project_leader__id", flat=True
+                )
             ):
                 obj.last_changed_approval_by_pi = True
                 if not obj.created_approval_by_pi:
@@ -436,9 +440,9 @@ class PlasmidAdmin(
         # For new objects
         if not obj:
             # Set default E. coli strains
-            if "formz_ecoli_strains" in form.base_fields:
+            if "compliance_ecoli_strains" in form.base_fields:
                 form.base_fields[
-                    "formz_ecoli_strains"
+                    "compliance_ecoli_strains"
                 ].initial = request.tenant.ecoli_strain_ids
             # Set storage type
             if (
