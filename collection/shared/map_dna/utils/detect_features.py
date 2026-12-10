@@ -350,9 +350,18 @@ def detect_map_dna_features(
 
     topology = seq_record.annotations.get("topology", "")
     if not topology:
-        raise ValueError(
-            "Topology information is missing from the sequence record annotations."
-        )
+        # For ApE genbank files, the header line omits  the three-letter GenBank division code
+        # Meaning that BioPython misreads the topology as the division code.
+        # We can check for this and correct it.
+        if seq_record.annotations.get("data_file_division") in ("circular", "linear"):
+            seq_record.annotations["topology"] = seq_record.annotations[
+                "data_file_division"
+            ]
+            seq_record.annotations["data_file_division"] = "SYN"
+        else:
+            raise ValueError(
+                "Topology information is missing from the sequence record annotations."
+            )
     topology = topology == "linear"
 
     # Clean up any existing bb_ qualifiers from the original features to avoid confusion with the new ones
