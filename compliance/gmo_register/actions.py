@@ -2,58 +2,54 @@ import zipfile
 
 from bs4 import BeautifulSoup
 from django.contrib import admin
-from django.contrib.auth import get_user_model
 from django.http import HttpResponse
 from django.template.loader import get_template
 from django.utils import timezone
-
-from .models import Header
-
-User = get_user_model()
+from django.utils.text import get_valid_filename
 
 
-@admin.action(description="To Formblatt Z")
+@admin.action(description="Formblatt Z to HTML")
 def formz_as_html(modeladmin, request, queryset):
     """Export ForblattZ as html"""
+    from .models import Header
 
-    # Get FormZ header
-    if Header.objects.all().first():
-        compliance_header = Header.objects.all().first()
-    else:
-        compliance_header = None
-
-    # Get PI
-    try:
-        pi = User.objects.get(is_pi=True)
-    except Exception:
-        pi = None
+    compliance_header = Header.objects.first()
 
     # Create response
-    model_name = queryset[0].__class__.__name__
-    response = HttpResponse(content_type="application/zip")
-    response["Content-Disposition"] = (
-        'attachment; filename="formblattz_{}_{}.zip'.format(
-            model_name.lower(), timezone.now().strftime("%Y%m%d%H%M%S")
-        )
+    lab_name = getattr(request.tenant, "lab_name", "")
+    lab_name = lab_name + "_" if lab_name else ""
+    zip_filename = get_valid_filename(
+        f"FormblattZ_{lab_name}{timezone.now().strftime('%Y-%m-%d_%H-%M-%S')}.zip"
     )
+    response = HttpResponse(content_type="application/zip")
+    response["Content-Disposition"] = f'attachment; filename="{zip_filename}"'
 
-    template = get_template("admin/compliance/compliance_for_export.html")
     # Generate zip file
+    template = get_template("admin/compliance/gmo_register/formz_for_export.html")
     with zipfile.ZipFile(response, "w", zipfile.ZIP_DEFLATED) as zip_file:
-        for obj in queryset:
-            map_attachment_type = request.POST.get(
-                "map_attachment_type", default="none"
+        # Loop through queryset and generate html for each entry
+        for gmo_register_entry in queryset:
+            content_object = gmo_register_entry.content_object
+            sequence_features = content_object.gmo_register_sequence_features
+            content_object.gmo_register_sequence_features_uncommon = (
+                sequence_features.filter(common_feature=False)
             )
+            content_object.gmo_register_sequence_features_common = (
+                sequence_features.filter(common_feature=True)
+            )
+
             html = template.render(
                 {
-                    "object": obj,
                     "compliance_header": compliance_header,
-                    "map_attachment_type": map_attachment_type,
-                    "pi": pi,
+                    "gmo_register_entry": gmo_register_entry,
+                    "content_object": content_object,
                 }
             )
+            # Beautify the html to make it more readable
             html = BeautifulSoup(html, features="lxml")
             html = html.prettify("utf-8")
-            zip_file.writestr(f"{model_name}_{obj.id}.html", html)
+
+            filename = f"{get_valid_filename(content_object.name_for_compliance_text)}_{lab_name}FormblattZ.html"
+            zip_file.writestr(filename, html)
 
     return response

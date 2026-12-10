@@ -5,6 +5,7 @@ import os
 import tempfile
 from io import StringIO
 
+from django.apps import apps as global_apps
 from django.contrib.auth.management import create_permissions
 from django.contrib.contenttypes.management import create_contenttypes
 from django.core.management import call_command
@@ -75,9 +76,9 @@ def migrate_admin_history_and_permissions(apps, schema_editor):
         return
 
     # Create content types and permissions for the new app, if they don't exist yet
-    new_app_config = apps.get_app_config(NEW_APP)
-    create_contenttypes(new_app_config, verbosity=0)
-    create_permissions(new_app_config, verbosity=0)
+    new_app_config = global_apps.get_app_config(NEW_APP)
+    create_contenttypes(new_app_config, verbosity=0, apps=apps)
+    create_permissions(new_app_config, verbosity=0, apps=apps)
 
     # Get models
     LogEntry = apps.get_model("admin", "LogEntry")
@@ -148,6 +149,7 @@ def reverse_rename_formz_manager_group(apps, schema_editor):
 class Migration(migrations.Migration):
     dependencies = [
         ("compliance", "0002_gentechmethod_header_nucleicacidpurity_and_more"),
+        ("formz", "0004_remove_species_name_for_search"),
         ("admin", "0001_initial"),
         ("auth", "0001_initial"),
         ("contenttypes", "0001_initial"),

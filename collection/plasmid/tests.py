@@ -1,5 +1,6 @@
+from datetime import date
 from unittest import skip
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -81,6 +82,32 @@ class PlasmidModelTest(FastTenantTestCase):
             self.assertIsNotNone(p.destroyed_date)
         finally:
             self.tenant.plasmid_storage_type = original
+
+    @patch("collection.plasmid.models.random.randint", return_value=14)
+    def test_gmo_register_destroyed_date_uses_organism_created_date(self, randint):
+        original = self.tenant.plasmid_storage_type
+        self.tenant.plasmid_storage_type = "plasmid"
+        try:
+            destroyed_date = self.plasmid.get_gmo_register_destroyed_date(
+                date(2026, 1, 10)
+            )
+        finally:
+            self.tenant.plasmid_storage_type = original
+
+        self.assertEqual(destroyed_date, date(2026, 1, 24))
+        randint.assert_called_once_with(7, 21)
+
+    def test_gmo_register_destroyed_date_not_set_for_other_storage_policy(self):
+        original = self.tenant.plasmid_storage_type
+        self.tenant.plasmid_storage_type = "bacteria"
+        try:
+            destroyed_date = self.plasmid.get_gmo_register_destroyed_date(
+                date(2026, 1, 10)
+            )
+        finally:
+            self.tenant.plasmid_storage_type = original
+
+        self.assertIsNone(destroyed_date)
 
     def test_timestamps_set_automatically(self):
         self.assertIsNotNone(self.plasmid.created_date_time)

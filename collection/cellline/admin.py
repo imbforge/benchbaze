@@ -3,10 +3,11 @@ from django.utils.safestring import mark_safe
 
 from collection.shared.admin import (
     AddLocationInline,
-    BiologicalAgentRegistryEntryFormSetInline,
-    BiologicalAgentRegistryEntryRelatedInlineAdminMixin,
+    BiologicalAgentRegisterEntryInline,
     CollectionUserProtectionAdmin,
+    ComplianceRelatedInlineAdminMixin,
     CustomGuardedModelAdmin,
+    GmoRegisterEntryInline,
     LocationInline,
     SortAutocompleteResultsId,
 )
@@ -14,7 +15,7 @@ from common.admin import (
     AddDocFileInlineMixin,
     DocFileInlineMixin,
 )
-from compliance.models import Species
+from compliance.models import GenTechMethod, Species
 
 from .models import CellLineDoc, CellLineEpisomalPlasmid, CellLineVirusTransient
 from .search import CellLineQLSchema
@@ -83,9 +84,7 @@ class AddCellLineDocInline(AddDocFileInlineMixin):
     fields = ["description", "date_of_test", "name", "comment"]
 
 
-class CellLineEpisomalPlasmidInline(
-    BiologicalAgentRegistryEntryRelatedInlineAdminMixin
-):
+class CellLineEpisomalPlasmidInline(ComplianceRelatedInlineAdminMixin):
     autocomplete_fields = ["plasmid", "compliance_projects"]
     model = CellLineEpisomalPlasmid
     verbose_name_plural = mark_safe(
@@ -115,10 +114,16 @@ class CellLineEpisomalPlasmidInline(
         ):
             self.classes = ["collapse"]
 
-        return super().get_formset(request, obj, **kwargs)
+        formset = super().get_formset(request, obj, **kwargs)
+        if "gmo_gentech_methods" in formset.form.base_fields:
+            transfection = GenTechMethod.objects.get(
+                english_name__iexact="transfection"
+            )
+            formset.form.base_fields["gmo_gentech_methods"].initial = [transfection.pk]
+        return formset
 
 
-class CellLineVirusTransientInline(BiologicalAgentRegistryEntryRelatedInlineAdminMixin):
+class CellLineVirusTransientInline(ComplianceRelatedInlineAdminMixin):
     extra = 0
     model = CellLineVirusTransient
     autocomplete_fields = ["virus_mammalian", "virus_insect", "compliance_projects"]
@@ -143,7 +148,13 @@ class CellLineVirusTransientInline(BiologicalAgentRegistryEntryRelatedInlineAdmi
         ):
             self.classes = ["collapse"]
 
-        return super().get_formset(request, obj, **kwargs)
+        formset = super().get_formset(request, obj, **kwargs)
+        if "gmo_gentech_methods" in formset.form.base_fields:
+            transduction = GenTechMethod.objects.get(
+                english_name__iexact="transduction"
+            )
+            formset.form.base_fields["gmo_gentech_methods"].initial = [transduction.pk]
+        return formset
 
 
 class CellLineAdmin(
@@ -153,7 +164,8 @@ class CellLineAdmin(
 ):
     djangoql_schema = CellLineQLSchema
     inlines = [
-        BiologicalAgentRegistryEntryFormSetInline,
+        GmoRegisterEntryInline,
+        BiologicalAgentRegisterEntryInline,
         CellLineEpisomalPlasmidInline,
         CellLineVirusTransientInline,
         LocationInline,

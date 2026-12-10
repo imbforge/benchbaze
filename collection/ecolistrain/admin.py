@@ -1,8 +1,9 @@
 from collection.shared.admin import (
     AddLocationInline,
-    BiologicalAgentRegistryEntryFormSetInline,
+    BiologicalAgentRegisterEntryInline,
     CollectionUserProtectionAdmin,
     CustomGuardedModelAdmin,
+    GmoRegisterEntryInline,
     LocationInline,
 )
 from common.admin import (
@@ -29,7 +30,8 @@ class EColiStrainAddDocInline(AddDocFileInlineMixin):
 class EColiStrainAdmin(CustomGuardedModelAdmin, CollectionUserProtectionAdmin):
     djangoql_schema = EColiStrainQLSchema
     inlines = [
-        BiologicalAgentRegistryEntryFormSetInline,
+        GmoRegisterEntryInline,
+        BiologicalAgentRegisterEntryInline,
         LocationInline,
         AddLocationInline,
         EcoliStrainDocInline,

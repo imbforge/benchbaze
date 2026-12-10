@@ -5,6 +5,7 @@ from collection.shared.models import (
     BaseCollectionModel,
     CommonCollectionModelPropertiesMixin,
     FormZFieldsMixin,
+    GmoRegisterMixin,
     HistoryDocFieldMixin,
     LocationMixin,
 )
@@ -29,6 +30,7 @@ class EColiStrain(
     CommonCollectionModelPropertiesMixin,
     HistoryDocFieldMixin,
     FormZFieldsMixin,
+    GmoRegisterMixin,
     LocationMixin,
     ApprovalFieldsMixin,
     BaseCollectionModel,
@@ -150,6 +152,13 @@ class EColiStrain(
         ],
     ]
     _bioagent_register_entry_default_category = "microorganism"
+    _gmo_register_entry_fields = [
+        "projects",
+        "risk_group",
+        "sequence_features",
+        "organism_created_date",
+        "organism_destroyed_date",
+    ]
 
     # Methods
     def __str__(self):

@@ -547,33 +547,52 @@ function showSaveRequiredModal(onCloseWithoutSaving) {
 }
 
 $(window).on("load", function () {
-  // When the page loads, check if there is a formz feature warning and if so, uncollapse the formz fieldset,
-  // highlight the formz feature field, and add a warning message about missing features
+  // When the page loads, check if there is a compliance feature warning and if so, uncollapse the
+  // inline, highlight the compliance feature field, and add a warning message about missing features
 
-  // If there is a formz feature warning uncollapse formz section and highlight formz element field
-  if (document.getElementsByClassName("missing-formz-features").length > 0) {
-    // Get formz feature field, uncollapse fieldset and add error class to highlight it
-    var sequence_feature_field = document.getElementsByClassName(
-      "form-row field-sequence_features"
-    )[0];
-    sequence_feature_field.closest("fieldset").classList.remove("collapsed");
-    sequence_feature_field.classList.add("errors");
+  // Check for missing map features reported by the Plasmid admin.
+  const missingFeatures = document.querySelector(
+    ".missing-compliance-sequence-features"
+  );
+  if (!missingFeatures) {
+    return;
+  }
 
-    // Add warning message about missing features to formz feature field
-    var warning_in_field = document.createElement("ul");
-    var warning_message = document.createElement("li");
-    warning_in_field.classList.add("errorlist");
-    warning_message.innerText =
-      "Missing elements: " +
-      document.getElementsByClassName("missing-formz-features")[0].innerText;
-    warning_message.style = "color: #efb829;";
-    warning_in_field.appendChild(warning_message);
-    sequence_feature_field.appendChild(warning_in_field);
+  // Find the sequence features input field and its parent form row.
+  // Sequence features belong to the inline GMO register entry
+  const sequenceFeatureInput = document.querySelector(
+    '.inline-group [name$="-sequence_features"]'
+  );
+  const sequenceFeatureField = sequenceFeatureInput?.closest(".form-row");
+  if (!sequenceFeatureField) {
+    return;
+  }
 
-    // Add highlight border to select2 element in formz feature field
-    sequence_feature_field.getElementsByClassName(
-      "select2-selection select2-selection--multiple"
-    )[0].style = "border:solid 1px #efb829;";
+  // Expand every collapsed ancestor so the highlighted inline field is visible.
+  let parent = sequenceFeatureField.parentElement;
+  while (parent) {
+    if (parent.classList.contains("collapsed")) {
+      parent.classList.remove("collapsed");
+    }
+    parent = parent.parentElement;
+  }
+  sequenceFeatureField.classList.add("errors");
+
+  // Add the missing-feature message directly to the sequence feature field.
+  const warningInField = document.createElement("ul");
+  const warningMessage = document.createElement("li");
+  warningInField.classList.add("errorlist");
+  warningMessage.innerText = `Missing elements: ${missingFeatures.innerText}`;
+  warningMessage.style.color = "#efb829";
+  warningInField.appendChild(warningMessage);
+  sequenceFeatureField.appendChild(warningInField);
+
+  // Highlight the Select2 control if it has already been initialized.
+  const select2Selection = sequenceFeatureField.querySelector(
+    ".select2-selection.select2-selection--multiple"
+  );
+  if (select2Selection) {
+    select2Selection.style.border = "solid 1px #efb829";
   }
 });
 

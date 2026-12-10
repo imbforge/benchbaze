@@ -1,5 +1,6 @@
+from datetime import date
 from unittest import skip
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -10,7 +11,13 @@ from rest_framework.test import APITestCase
 
 from tenants.utils import TenantAPIClient
 
-from .models import CellLine, CellLineDoc
+from collection.plasmid.models import Plasmid
+
+from .models import (
+    CellLine,
+    CellLineDoc,
+    CellLineEpisomalPlasmid,
+)
 
 User = get_user_model()
 
@@ -153,6 +160,45 @@ class CellLineModelTest(FastTenantTestCase):
     def test_history_viruses_transient_defaults_to_list(self):
         """Test ArrayField defaults to empty list"""
         self.assertEqual(self.cl.history_viruses_transient, [])
+
+    def test_episomal_plasmid_sequence_features_accept_combined_cellline_queryset(self):
+        plasmid = Plasmid.objects.create(
+            name="Test episomal plasmid",
+            selection="AmpR",
+            storage_type="bacteria",
+            created_by=self.user,
+        )
+        self.cl.integrated_plasmids.add(plasmid)
+        relation = CellLineEpisomalPlasmid.objects.create(
+            cell_line=self.cl,
+            plasmid=plasmid,
+            created_date="2026-01-01",
+        )
+
+        self.assertEqual(relation.gmo_register_sequence_features.count(), 0)
+
+    def test_gmo_register_destroyed_date_for_s2_episomal_plasmid(self):
+        relation = CellLineEpisomalPlasmid(s2_work_episomal_plasmid=True)
+
+        self.assertEqual(
+            relation.get_gmo_register_destroyed_date(date(2026, 1, 10)),
+            date(2026, 1, 12),
+        )
+
+    @patch("collection.cellline.models.random.randint", return_value=14)
+    def test_gmo_register_destroyed_date_for_transient_episomal_plasmid(self, randint):
+        relation = CellLineEpisomalPlasmid(s2_work_episomal_plasmid=False)
+
+        self.assertEqual(
+            relation.get_gmo_register_destroyed_date(date(2026, 1, 10)),
+            date(2026, 1, 24),
+        )
+        randint.assert_called_once_with(7, 28)
+
+    def test_gmo_register_destroyed_date_not_set_without_created_date(self):
+        relation = CellLineEpisomalPlasmid()
+
+        self.assertIsNone(relation.get_gmo_register_destroyed_date(None))
 
     def test_save_without_historical_record(self):
         """Test that save_without_historical_record doesn't create history entry"""

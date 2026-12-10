@@ -2,13 +2,13 @@ from django.contrib.admin.templatetags.admin_list import display_for_value
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import models
-from django.urls import NoReverseMatch, reverse
-from django.utils.html import format_html
-from django.utils.safestring import mark_safe
 from import_export.fields import Field
 
 from common.actions import export_action_tsv, export_action_xlsx
+from common.filters import ContentTypeFilter
 from common.models import HistoryFieldMixin
+
+from .filters import InfectiousStatusFilter
 
 
 class BiologicalAgentRegisterEntry(HistoryFieldMixin, models.Model):
@@ -106,7 +106,7 @@ class BiologicalAgentRegisterEntry(HistoryFieldMixin, models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=["content_type", "object_id"],
-                name="unique_biologics_registry_per_object",
+                name="unique_biological_agent_register_entries_per_object",
             )
         ]
 
@@ -144,7 +144,14 @@ class BiologicalAgentRegisterEntry(HistoryFieldMixin, models.Model):
     _history_view_ignore_fields = []
     _readonly_fields = _obj_specific_fields + _obj_unmodifiable_fields
     _change_view_fieldsets = _obj_specific_fields + _obj_unmodifiable_fields
-    _list_filter = []
+    _list_filter = [
+        ContentTypeFilter,
+        "agent_category",
+        InfectiousStatusFilter,
+        "sensitizing",
+        "toxic",
+        "risk_group",
+    ]
     _actions = [export_action_xlsx, export_action_tsv]
     _export_field_names = [
         "content_object_custom_field",
@@ -158,18 +165,24 @@ class BiologicalAgentRegisterEntry(HistoryFieldMixin, models.Model):
     ]
     _export_custom_fields = {
         "fields": {
-            "content_object_custom_field": Field(column_name="Parent"),
-            "parent_species_custom_field": Field(column_name="Parent Species"),
+            "content_object_custom_field": Field(column_name="Agent"),
+            "parent_species_custom_field": Field(column_name="Species"),
             "agent_category_custom_field": Field(column_name="Agent Category"),
             "infectious_custom_field": Field(column_name="Infectious"),
             "sensitizing_custom_field": Field(column_name="Sensitizing"),
             "toxic_custom_field": Field(column_name="Toxic"),
         },
         "dehydrate_methods": {
-            "content_object_custom_field": lambda obj: obj.content_object_formatted_text(),
-            "parent_species_custom_field": lambda obj: obj.parent_species if hasattr(obj, "parent_species") else "",
+            "content_object_custom_field": lambda obj: (
+                obj.content_object_formatted_text()
+            ),
+            "parent_species_custom_field": lambda obj: (
+                obj.parent_species if hasattr(obj, "parent_species") else ""
+            ),
             "agent_category_custom_field": lambda obj: obj.get_agent_category_display(),
-            "infectious_custom_field": lambda obj: obj.get_infectious_display() if obj.infectious else "",
+            "infectious_custom_field": lambda obj: (
+                obj.get_infectious_display() if obj.infectious else ""
+            ),
             "sensitizing_custom_field": lambda obj: obj.get_sensitizing_display(),
             "toxic_custom_field": lambda obj: obj.get_toxic_display(),
         },
@@ -213,28 +226,23 @@ class BiologicalAgentRegisterEntry(HistoryFieldMixin, models.Model):
         return f"{type(self.content_object).__name__} | {self.content_object}"
 
     def content_object_formatted_text(self):
-
-        return mark_safe(
-            getattr(
-                self.content_object,
-                "get_name_for_bioagent_registry_text",
-                lambda: self.content_object,
-            )()
+        return getattr(
+            self.content_object,
+            "name_for_compliance_text",
+            lambda: self.content_object,
         )
 
-    content_object_formatted_text.short_description = "Parent"
+    content_object_formatted_text.short_description = "Agent"
     content_object_formatted_text.field_type = "CharField"
 
     def content_object_formatted_link(self):
-        return mark_safe(
-            getattr(
-                self.content_object,
-                "get_name_for_bioagent_registry_link",
-                lambda: self.content_object,
-            )()
+        return getattr(
+            self.content_object,
+            "name_for_compliance_link",
+            lambda: self.content_object,
         )
 
-    content_object_formatted_link.short_description = "Parent"
+    content_object_formatted_link.short_description = "Agent"
     content_object_formatted_link.field_type = "ForeignKey"
 
     def infectious_formatted(self):

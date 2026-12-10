@@ -1,0 +1,523 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls static admin_list %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet" type="text/css" href="{% static "admin/css/changelists.css" %}" />
+  {% if cl.formset %}
+    <link rel="stylesheet" type="text/css" href="{% static "admin/css/forms.css" %}" />
+    {% endif %}
+  {% if cl.formset or action_form %}
+    <script type="text/javascript" src="{% url 'admin:jsi18n' %}"></script>
+  {% endif %}
+  {{ media.css }}
+  {% if not actions_on_top and not actions_on_bottom %}
+    <style>
+    #changelist table thead th:first-child {width: inherit}
+    </style>
+  {% endif %}
+  <link rel="stylesheet" type="text/css" media="all" href="/static/admin/css/vendor/magnific-popup.css">
+  <link rel="stylesheet" type="text/css" href="{% static "admin/css/custom_style_magnific-popup.css" %}">
+  <style>
+    .magnific-popup-iframe-plasmid-map,
+    .magnific-popup-iframe-transient-episomal-plasmid-map,
+    .magnific-popup-iframe-s2-plasmid-map {
+      margin-left: 5px;
+    }
+
+    .gmo-register-table-header th {
+      background-color: var(--primary);
+      color: var(--body-fg);
+      font-size: 0.8125rem;
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    .gmo-register-table-subheader {
+      font-weight: bold;
+      color: var(--primary);
+    }
+
+    .gmo-register-details-table {
+      border-collapse: collapse;
+    }
+
+    .gmo-register-details-table th,
+    .gmo-register-details-table td {
+      border: 1px solid var(--hairline-color);
+      padding: 6px 8px;
+      vertical-align: top;
+    }
+
+    .gmo-register-details-table th {
+      font-weight: bold;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    .gmo-register-organism-details-table {
+      margin-bottom: 16px;
+    }
+
+    .gmo-register-plasmidlistitem {
+      padding-bottom: 10px;
+    }
+
+    .gmo-register-tableverticalborder {
+      border-right: 1px solid var(--hairline-color);
+    }
+
+    .column-subheader {
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    .field-donor_organism,
+    .field-donor_organism_risk,
+    .field-nuc_acid_purity,
+    .field-nuc_acid_risk {
+      text-align: center;
+    }
+
+    .field-donor_organism:first-letter,
+    .field-donor_organism_risk:first-letter,
+    .field-nuc_acid_purity:first-letter,
+    .field-nuc_acid_risk:first-letter {
+      text-transform: uppercase;
+    }
+
+    .column-name{
+      vertical-align: middle;
+    }
+
+    .left-indent {
+      padding-left: 5px;
+    }
+
+  </style>
+{% endblock %}
+
+{% block extrahead %}
+  {{ block.super }}
+  {{ media.js }}
+{% endblock %}
+
+{% block coltype %}flex{% endblock %}
+
+{% block breadcrumbs %}
+  <div class="breadcrumbs">
+    <a href="{% url "admin:index" %}">{% trans "Home" %}</a> &rsaquo;
+    <a href="{% url "admin:app_list" app_label %}">{{opts.app_config.verbose_name}}</a> &rsaquo;
+    <a href="../..">{{opts.verbose_name_plural|capfirst}}</a> &rsaquo;
+    <a href="../">{{content_object.name_for_compliance_text|truncatewords:"18"}}</a> &rsaquo;
+    {% trans "Formblatt Z" %}
+  </div>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+  {% block object-tools %}
+    <ul class="object-tools">
+        {% block object-tools-items %}
+        {% endblock %}
+    </ul>
+  {% endblock %}
+
+  <!-- gmo-register- Header -->
+  <div id='gmo-register-header-info'>
+      {% if compliance_header %}
+        <h2>Betreiber</h2>
+        <table class="gmo-register-details-table gmo-register-main-table">
+          <tbody>
+            <tr>
+              <th scope="row">Bezeichnung</th>
+              <td>{{ compliance_header.operator }}</td>
+            </tr>
+            <tr>
+              <th scope="row">Anschrift</th>
+              <td>{{ compliance_header.address }}</td>
+            </tr>
+            <tr>
+              <th scope="row">Beauftragter für Biologische Sicherheit</th>
+              <td>{{ compliance_header.name_biosafety_officer }}</td>
+            </tr>
+            <tr>
+              <th scope="row">S1 Genehmigung</th>
+              <td>
+                {{ compliance_header.s1_approval_file_num }};
+                erteilt am {{ compliance_header.s1_approval_date|date:"d.m.Y" }}
+              </td>
+            </tr>
+            {% if gmo_register_entry.gmo_register_s2 %}
+              <tr>
+                <th scope="row">S2 Genehmigung</th>
+                <td>
+                  {{ compliance_header.s2_approval_file_num }};
+                  erteilt am {{ compliance_header.s2_approval_date|date:"d.m.Y" }}
+                </td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      {% else %}
+        <h2>Kein Betreiber</h2>
+      {% endif %}
+  </div>
+
+  <!-- Organism details -->
+  <div id='gmo-register-organism-details'>
+
+    <!-- Details about the organism -->
+    <h2>Details zum Organismus</h2>
+
+    <table class="gmo-register-details-table gmo-register-organism-details-table gmo-register-main-table">
+      <tbody>
+        
+        <!-- Denomination -->
+        <tr>
+          <th scope="row">Bezeichnung</th>
+          <td>{{ content_object.name_for_compliance_link }}{% if content_object.supplier %} ({{ content_object.supplier }}){% endif %}{% if content_object.map_dna %}<a class="magnific-popup-iframe-plasmid-map viewlink" href="{{ content_object.map_dna_preview_url }}"></a>{% endif %}</td>
+        </tr>
+        
+        <!-- Risikogruppe -->
+        <tr>
+          <th scope="row">Risikogruppe</th>
+          <td>{{ gmo_register_entry.risk_group }}</td>
+        </tr>
+        
+        <!-- Organism -->
+        <tr>
+          <th scope="row">Empfängerorganismus</th>
+          <td>
+            {% if gmo_register_entry.ecoli_strains.exists %}
+              {{ content_object.gmo_register_species.name_formatted }}:
+              <div>
+              {% for ecoli in gmo_register_entry.ecoli_strains.all %}
+                <div class="left-indent">• <a class="magnific-popup-iframe-ecolistrain" href="{% url 'admin:collection_ecolistrain_change' ecoli.id %}?_to_field=id&amp;_popup=1" target="_blank">{{ ecoli.name }}</a> 
+                  - Hintergrund {{ ecoli.background }}, Risikogruppe {{ ecoli.gmo_register_risk_group }}
+                </div>
+              {% endfor %}
+              </div>
+            {% else %}
+              {{ content_object.gmo_register_species.name_formatted }}
+              (Risikogruppe: {{ content_object.gmo_register_species.risk_group }}{% if content_object.gmo_register_species.virus_helper %}, {{ content_object.gmo_register_species.virus_helper.name_for_compliance_link }}{% endif %})
+            {% endif %}
+          </td>
+        </tr>
+        
+        <!-- Background -->
+        {% if content_object.gmo_register_background %}
+          <tr>
+            <th scope="row">Hintergrund</th>
+            <td>{{ content_object.gmo_register_background }}</td>
+          </tr>
+        {% endif %}
+        
+        <!-- Genotype -->
+        {% if content_object.gmo_register_genotype %}
+          <tr>
+            <th scope="row">Genotyp</th>
+            <td>{{ content_object.gmo_register_genotype }}</td>
+          </tr>
+        {% endif %}
+        
+        <!-- Projects -->
+        <tr>
+          <th scope="row">Projekt/e</th>
+          <td>
+            {% if gmo_register_entry.projects.all|length == 1 %}
+              <a class="magnific-popup-iframe-gmo-register-project" href="{% url 'admin:compliance_project_change' gmo_register_entry.projects.all.0.id %}?_to_field=id&amp;_popup=1" target="_blank">{{ gmo_register_entry.projects.all.0.short_title }}</a>
+            {% else %}
+              {% for project in gmo_register_entry.projects.all %}
+                <div>• <a class="magnific-popup-iframe-gmo-register-project" href="{% url 'admin:compliance_project_change' project.id %}?_to_field=id&amp;_popup=1" target="_blank">{{ project.short_title }}</a>
+                  {% if project.genetic_work_classification %} 
+                    - Einstufung der gentechnischen S2-Arbeiten: {{ project.genetic_work_classification }}
+                  {% endif %}
+                  {% if project.parent_project %} 
+                  (Hauptprojekt: <a class="magnific-popup-iframe-gmo-register-project-parent" href="{% url 'admin:compliance_project_change' project.parent_project.id %}?_to_field=id&amp;_popup=1" target="_blank">{{ project.parent_project.short_title }}</a>)
+                    {% if project.parent_project.genetic_work_classification %} 
+                      - Einstufung der gentechnischen S2-Arbeiten: {{ project.parent_project.genetic_work_classification }}
+                    {% endif %}
+                  {% endif %}
+                </div>
+              {% endfor %}           
+           {% endif %}
+          </td>
+        </tr>
+        
+        <!-- GMO methods -->
+        <tr>
+          <th scope="row">Gentechnische Arbeitsmethod/en</th>
+          <td>
+            {% if gmo_register_entry.gentech_methods.exists %}
+              {% for method in gmo_register_entry.gentech_methods.all %}
+                {{ method.german_name|capfirst }}{% if not forloop.last %}, {% endif %}
+              {% endfor %}
+            {% else %}
+              Keine
+            {% endif %}
+          </td>
+        </tr>
+        
+        <!-- ZKBS database plasmid -->
+        {% if gmo_register_entry.zkbs_plasmid %}
+          <tr>
+            <th scope="row">ZKBS Datenbank Plasmide</th>
+              {% if gmo_register_entry.zkbs_plasmid.name != 'none' %}
+                <td><a class="magnific-popup-iframe-zkbsplasmid" href="{% url 'admin:compliance_zkbsplasmid_change' gmo_register_entry.zkbs_plasmid.id %}?_to_field=id&amp;_popup=1" target="_blank">{{ gmo_register_entry.zkbs_plasmid }}</a></td>
+              {% else %}
+                <td>Keins</td>
+              {% endif %}
+          </tr>
+        {% endif %}
+        
+        <!-- ZKBS database cell line -->
+        {% if gmo_register_entry.effective_zkbs_cell_line %}
+          <tr>
+            <th scope="row">ZKBS Datenbank Zelllinien</th>
+            {% if gmo_register_entry.effective_zkbs_cell_line.name != 'none' %}
+              <td><a class="magnific-popup-iframe-zkbscellline" href="{% url 'admin:compliance_zkbscellline_change' gmo_register_entry.effective_zkbs_cell_line.id %}?_to_field=id&amp;_popup=1" target="_blank">{{ gmo_register_entry.effective_zkbs_cell_line }}</a></td>
+            {% else %}
+              <td>Keine</td>
+            {% endif %}
+          </tr>
+        {% endif %}
+        
+        <!-- Created -->
+        <tr>
+          <th scope="row">Erzeugt</th>
+          <td>{{ gmo_register_entry.organism_effective_created_date_formatted|date:"d.m.Y" }}</td>
+        </tr>
+        <tr>
+          <th scope="row">Entsorgt</th>
+          <td>
+            {% if gmo_register_entry.organism_destroyed_date %}
+              {{ gmo_register_entry.organism_destroyed_date|date:"d.m.Y" }}
+            {% else %}
+              Nein
+            {% endif %}
+          </td>
+        </tr>
+        
+        <!-- Approved by PI -->
+        <tr>
+          <th scope="row">Bestätigt durch Projektleiter</th>
+          <td>
+            {% if content_object.created_approval_by_pi and content_object.last_changed_approval_by_pi is None or content_object.last_changed_approval_by_pi and content_object.created_approval_by_pi %}
+              {{ content_object.approval_by_pi_date_time|date:"d.m.Y, H:i:s" }} ({{ content_object.approval_user.first_name }} {{ content_object.approval_user.last_name }})
+            {% else %}
+              Nein
+            {% endif %}
+          </td>
+        </tr>
+
+        <!-- Storage Location -->
+        <tr>
+          <th scope="row">Lagerort</th>
+          <td>
+            {% if content_object.gmo_register_locations %}
+              {% if content_object.gmo_register_locations|length == 1 %}
+                <div>{{ content_object.gmo_register_locations.0 }}</div>
+              {% else %}
+                {% for location in content_object.gmo_register_locations %}
+                  <div>• {{ location }}</div>
+                {% endfor %}
+              {% endif %}
+            {% else %}
+              Keiner
+            {% endif %}
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Plasmids used to create the organism -->
+    {% if content_object.all_instock_plasmids %}
+      <div id='instock-plasmids'>
+        <h3>Plasmid/e, die zur Erschaffung des Organismus genutzt wurden</h3>
+        <table class="gmo-register-details-table gmo-register-main-table">
+          <thead class="gmo-register-table-header">
+            <tr>
+              <th scope="col">Plasmid</th>
+              <th scope="col">Karte</th>
+              <th scope="col">ZKBS Plasmid</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for plasmid in content_object.all_instock_plasmids %}
+              <tr>
+                <td>Plasmid <a class="magnific-popup-iframe-plasmid" href="{% url 'admin:collection_plasmid_change' plasmid.id %}?_to_field=id&amp;_popup=1" target="_blank">[{{ plasmid }}]</a></td>
+                <td>
+                  {% if plasmid.map_dna %}
+                    <a class="magnific-popup-iframe-plasmid-map viewlink" href="{{ plasmid.map_dna_preview_url }}"></a>
+                  {% else %}
+                    Keine
+                  {% endif %}
+                </td>
+                <td>
+                  {% if plasmid.vector_zkbs and plasmid.vector_zkbs.name != 'none' %}
+                    <a class="magnific-popup-iframe-zkbsplasmid" href="{% url 'admin:compliance_zkbsplasmid_change' plasmid.vector_zkbs.id %}?_to_field=id&amp;_popup=1" target="_blank">{{ plasmid.vector_zkbs.name }}</a>
+                  {% else %}
+                    Keine
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+
+    <!-- Viruses used to create the organism -->
+    {% if content_object.all_instock_viruses.exists %}
+      <div id='instock-viruses'>
+        <h3>Virus/Viren, die zur Erschaffung des Organismus genutzt wurden</h3>
+        <table class="gmo-register-details-table gmo-register-main-table">
+          <thead class="gmo-register-table-header">
+            <tr>
+              <th scope="col">Virus</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for virus in content_object.all_instock_viruses.all %}
+              <tr>
+                <td>
+                  Virus <a class="magnific-popup-iframe-instock-virus" href="{{ virus.url_admin }}?_to_field=id&amp;_popup=1" target="_blank">[{{ virus }}]</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+
+    <!-- Oligos used to create the organism -->
+    {% if content_object.integrated_dna_oligos.exists %}
+      <!-- Integrated oligos -->
+      <div id='instock-oligos'>
+        <h3>Synthetisches/e DNA-Fragment/e, die zur Erschaffung des Organismus genutzt wurden</h3>
+        <table class="gmo-register-details-table gmo-register-main-table">
+          <thead class="gmo-register-table-header">
+            <tr>
+              <th scope="col">Oligo</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for oligo in content_object.integrated_dna_oligos.all %}
+              <tr>
+                <td>
+                  Oligo <a class="magnific-popup-iframe-oligo" href="{% url 'admin:collection_oligo_change' oligo.id %}?_to_field=id&amp;_popup=1" target="_blank">[{{ oligo }}]</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+
+    <!-- Sequence features -->
+    <div id='gmo-register-organism-sequence-features'>
+      <h3>Bezeichnung und für die Sicherheitsbeurteilung bedeutsame Merkmale des GVO</h3>
+
+      <!-- Sequence features table -->
+      <table class="gmo-register-details-table gmo-register-main-table">
+
+        <!-- Table header -->
+        <thead class="gmo-register-table-header">
+          <tr>
+            <th colspan="1" scope="col" rowspan="2" class="column-name gmo-register-tableverticalborder">Bezeichnung</th>
+            <th colspan="2" scope="col" class="column-donor_organism gmo-register-tableverticalborder">Spenderorganismus</th>
+            <th colspan="2" scope="col" class="column-nuc_acid">Nukleinsäure</th>
+          </tr>
+          <tr>
+              <th scope="col" class="column-donor_organism_name">Bezeichnung</th>
+              <th scope="col" class="column-donor_organism_risk gmo-register-tableverticalborder">Risikogruppe</th>
+              <th scope="col" class="column-nuc_acid_purity">Reinheitsgrad</th>
+              <th scope="col" class="column-nuc_acid_risk">Gefährdungspotential</th>
+          </tr>
+        </thead>
+          
+        <!-- Uncommon features -->
+          <tbody>
+            <tr class="row">
+                <td class="column-subheader gmo-register-table-subheader" colspan="5">Spezifische Merkmale</td>
+            </tr>
+            {% if content_object.gmo_register_sequence_features_uncommon.exists %}
+              {% for feat in content_object.gmo_register_sequence_features_uncommon %}
+                <tr class="row">
+                  <td class="field-name gmo-register-tableverticalborder"><a class='magnific-popup-iframe-sequencefeature' href="{% url 'admin:compliance_sequencefeature_change' feat.id %}?_to_field=id&_popup=1" target="_blank">{{feat.name}}</a></td>
+                  <td class="field-donor_organism">{% if feat.donor_species_names_formatted %}{{feat.donor_species_names_formatted}}{% else %}Artifiziell{% endif %}</td>
+                  <td class="field-donor_organism_risk gmo-register-tableverticalborder">{% if feat.donor_species_risk_groups %}{{feat.donor_species_risk_groups}}{% else %}Keine{% endif %}</td>
+                  <td class="field-nuc_acid_purity">{{feat.nuc_acid_purity.german_name}}</td>
+                  <td class="field-nuc_acid_risk">{{feat.nuc_acid_risk.german_name}}</td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr class="row">
+                <td colspan="5" class="field">Keine</td>
+              </tr>
+            {% endif %}
+          </tbody>
+
+          <!-- Common features -->
+          <tbody>
+            <tr class="row">
+              <td class="column-subheader gmo-register-table-subheader" colspan="5">Andere Merkmale, nicht relevant für die Sicherheitsbeurteilung</td>
+            </tr>
+            {% if content_object.gmo_register_sequence_features_common.exists %}
+              {% for feat in content_object.gmo_register_sequence_features_common %}
+              <tr class="row">
+                <td class="field-name gmo-register-tableverticalborder"><a class='magnific-popup-iframe-sequencefeature' href="{% url 'admin:compliance_sequencefeature_change' feat.id %}?_to_field=id&_popup=1" target="_blank">{{feat.name}}</a></td>
+                <td class="field-donor_organism">{% if feat.donor_species_names_formatted %}{{feat.donor_species_names_formatted}}{% else %}Artifiziell{% endif %}</td>
+                <td class="field-donor_organism_risk gmo-register-tableverticalborder">{% if feat.donor_species_risk_groups %}{{feat.donor_species_risk_groups}}{% else %}Keine{% endif %}</td>
+                <td class="field-nuc_acid_purity">{{feat.nuc_acid_purity.german_name}}</td>
+                <td class="field-nuc_acid_risk">{{feat.nuc_acid_risk.german_name}}</td>
+              </tr>
+              {% endfor %}
+            {% else %}
+              <tr class="row">
+                <td colspan="5" class="field">Keine</td>
+              </tr>
+            {% endif %}
+          </tbody>
+
+      </table>
+    
+    </div>
+
+  </div>
+
+</div>
+
+
+{% endblock %}
+
+{% block footer %}
+  <div id="footer"></div>
+  <script type="text/javascript" src="{% static 'admin/js/vendor/jquery/jquery.js' %}"></script>
+  <script type="text/javascript" src="{% static 'admin/js/vendor/jquery.magnific-popup.min.js' %}"></script>
+  <script type="text/javascript">
+    const equalizeFormzMainTableWidths = () => {
+      const tables = [...document.querySelectorAll('.formz-main-table')];
+
+      tables.forEach(table => table.style.width = '');
+      const widestTable = Math.max(...tables.map(table => table.getBoundingClientRect().width));
+      tables.forEach(table => table.style.width = `${widestTable}px`);
+    };
+
+    window.addEventListener('load', equalizeFormzMainTableWidths);
+    window.addEventListener('resize', equalizeFormzMainTableWidths);
+
+    // Initialize Magnific Popup for all links with classes starting with "magnific-popup-iframe-"
+    const MagnificiFrameClassIds = [
+      ...new Set(
+        [...document.querySelectorAll('a[class]')].flatMap(link =>
+          [...link.classList].filter(className =>
+            className.startsWith('magnific-popup-iframe-')
+          )
+        )
+      )
+    ];
+  </script>
+  <script type="text/javascript" src="{% static 'admin/js/admin/MagnificPopUpiFrame.js' %}"></script>
+{% endblock %}

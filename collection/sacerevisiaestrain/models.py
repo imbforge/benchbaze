@@ -12,6 +12,7 @@ from collection.shared.models import (
     CommonCollectionModelPropertiesMixin,
     FormZFieldsMixin,
     GetNameBioagentRegisterRelatedMixin,
+    GmoRegisterMixin,
     HistoryPlasmidsFieldsMixin,
     LocationMixin,
     NameUniqueCheckMixin,
@@ -52,6 +53,7 @@ class SaCerevisiaeStrain(
     ZebraLabelFieldsMixin,
     CommonCollectionModelPropertiesMixin,
     FormZFieldsMixin,
+    GmoRegisterMixin,
     HistoryPlasmidsFieldsMixin,
     LocationMixin,
     ApprovalFieldsMixin,
@@ -336,19 +338,18 @@ class SaCerevisiaeStrain(
         )
 
     @property
-    def all_sequence_features(self):
-        elements = super().all_sequence_features
-        all_plasmids = self.all_instock_plasmids
-        for pl in all_plasmids:
-            elements = elements | pl.sequence_features.all()
-        return elements.distinct().order_by("name")
+    def gmo_register_objects(self):
+        objects = super().gmo_register_objects
+        for plasmid in self.all_instock_plasmids:
+            objects.extend(plasmid.gmo_register_objects)
+        return objects
 
     @property
     def plasmids_in_model(self):
         return self.all_instock_plasmids.order_by("id").values_list("id", flat=True)
 
     @property
-    def compliance_genotype(self):
+    def gmo_register_genotype(self):
         return self.relevant_genotype
 
     @property
@@ -359,7 +360,7 @@ class SaCerevisiaeStrain(
 
 
 class SaCerevisiaeStrainEpisomalPlasmid(
-    GetNameBioagentRegisterRelatedMixin, models.Model
+    GetNameBioagentRegisterRelatedMixin, GmoRegisterMixin, models.Model
 ):
     _inline_foreignkey_fieldname = "sacerevisiae_strain"
 
@@ -389,6 +390,14 @@ class SaCerevisiaeStrainEpisomalPlasmid(
     created_date = models.DateField("created", blank=True, null=True)
     destroyed_date = models.DateField("destroyed", blank=True, null=True)
 
+    _gmo_register_entry_fields = [
+        "projects",
+        "risk_group",
+        "organism_created_date",
+        "organism_destroyed_date",
+        "gentech_methods",
+    ]
+
     def clean(self):
         errors = {}
 
@@ -401,29 +410,44 @@ class SaCerevisiaeStrainEpisomalPlasmid(
         if errors:
             raise ValidationError(errors)
 
-    def save(
-        self, force_insert=False, force_update=False, using=None, update_fields=None
-    ):
-        # If destroyed date not present and plasmid not in stocked strain,
-        # automatically set destroyed date
-        if self.present_in_stocked_strain:
-            self.created_date = None
-            self.destroyed_date = None
-        else:
-            if not self.destroyed_date and self.created_date:
-                self.destroyed_date = self.created_date + timedelta(
-                    days=random.randint(7, 28)
-                )
+    def get_gmo_register_destroyed_date(self, organism_created_date):
+        if self.present_in_stocked_strain or not organism_created_date:
+            return None
 
-        super().save(force_insert, force_update, using, update_fields)
+        return organism_created_date + timedelta(days=random.randint(7, 28))
 
     def is_highlighted(self):
         return self.present_in_stocked_strain
 
     @property
-    def _parent_obj(self):
+    def gmo_register_species(self):
+        return self.sacerevisiae_strain.gmo_register_species
+
+    @property
+    def all_instock_plasmids(self):
+        # Collect the IDs first so the strain and episomal plasmids are
+        # returned in one normal queryset.
+        plasmid_ids = set(
+            self.sacerevisiae_strain.all_instock_plasmids.values_list("pk", flat=True)
+        )
+        plasmid_ids.add(self.plasmid_id)
+        return (
+            self.plasmid.__class__.objects.filter(pk__in=plasmid_ids)
+            .distinct()
+            .order_by("id")
+        )
+
+    @property
+    def parent_collection_object(self):
         return self.sacerevisiae_strain
 
     @property
-    def _child_obj(self):
+    def child_collection_object(self):
         return self.plasmid
+
+    @property
+    def gmo_register_objects(self):
+        return [
+            *self.sacerevisiae_strain.gmo_register_objects,
+            *self.plasmid.gmo_register_objects,
+        ]

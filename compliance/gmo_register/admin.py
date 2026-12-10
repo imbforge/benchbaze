@@ -1,3 +1,5 @@
+from urllib.parse import urlencode
+
 from django import forms
 from django.contrib import admin, messages
 from django.contrib.auth import get_user_model
@@ -5,15 +7,22 @@ from django.contrib.contenttypes.models import ContentType
 from django.db.models import Q
 from django.http import HttpResponseRedirect
 from django.urls import reverse
+from django.utils.html import format_html_join
 from django.utils.safestring import mark_safe
 from django.utils.text import capfirst
 from djangoql.admin import DjangoQLSearchMixin
+from simple_history.admin import SimpleHistoryAdmin
 
 from common.actions import export_action_tsv, export_action_xlsx
 from common.admin_site import admin_site
+from compliance.utilities import (
+    annotate_queryset_with_parent_species,
+)
 
+from .mixins import ComplianceAdminSiteMixin
 from .models import (
     GenTechMethod,
+    GmoRegisterEntry,
     Header,
     NucleicAcidPurity,
     NucleicAcidRisk,
@@ -26,7 +35,7 @@ from .models import (
     ZkbsOncogene,
     ZkbsPlasmid,
 )
-from .search import SequenceFeatureQLSchema
+from .search import GmoRegisterEntryQLSchema
 
 User = get_user_model()
 
@@ -146,44 +155,49 @@ class ProjectAdmin(admin.ModelAdmin):
 
     @admin.display(description="")
     def model_search_link(self, instance):
-        # Create Django QL query string to search project by short title
-        ql_search_query = '", "'.join(
-            [instance.short_title]
-            + list(
-                Project.objects.filter(parent_project_id=instance.id).values_list(
-                    "short_title", flat=True
-                )
+        # Get all project titles for the main project and its sub-projects
+        project_titles = [instance.short_title_english] + list(
+            Project.objects.filter(parent_project_id=instance.id).values_list(
+                "short_title_english", flat=True
             )
         )
-        ql_search_query = (
-            f'?q-l=on&q=compliance_projects_title+in+("{ql_search_query}")'
+        project_query = '", "'.join(project_titles)
+        matching_entries = GmoRegisterEntry.objects.filter(
+            Q(projects=instance) | Q(projects__parent_project=instance)
+        )
+        content_types = ContentType.objects.filter(
+            pk__in=matching_entries.values("content_type_id")
         )
 
-        # Get models that have a FormZ
-        models = [
-            ct.model_class()
-            for ct in ContentType.objects.filter(app_label="collection")
-            if (model := ct.model_class())
-            and getattr(model, "_compliance_enable", False)
-        ]
+        links = []
+        register_url = reverse("admin:compliance_gmoregisterentry_changelist")
 
-        # Generate field value
-        html_str = []
-        for model in models:
-            if model.objects.filter(
-                Q(compliance_projects__id=instance.id)
-                | Q(compliance_projects__parent_project__id=instance.id)
-            ).exists():
-                url = reverse(
-                    f"admin:{model._meta.app_label}_{model._meta.model_name}_changelist"
+        # Generate links for each content type and filter by project and record type.
+        for content_type in content_types:
+            model = content_type.model_class()
+            if model is None:
+                continue
+
+            record_type = capfirst(model._meta.verbose_name)
+            search_query = (
+                f'project in ("{project_query}") and record_type = "{record_type}"'
+            )
+            query_string = urlencode({"q-l": "on", "q": search_query})
+            links.append(
+                (
+                    f"{register_url}?{query_string}",
+                    capfirst(model._meta.verbose_name_plural),
                 )
-                html_str.append(
-                    f"<a href='{url}{ql_search_query}'>{capfirst(model._meta.verbose_name_plural)}</a>"
-                )
+            )
 
-        html_str = " | ".join(html_str)
+        # Sort the links by the display name
+        links.sort(key=lambda link: link[1])
 
-        return mark_safe(html_str)
+        return format_html_join(
+            mark_safe(" | "),
+            '<a href="{}">{}</a>',
+            links,
+        )
 
     @admin.display(description="Main project")
     def main_project(self, instance):
@@ -267,7 +281,7 @@ class SequenceFeatureAdmin(DjangoQLSearchMixin, admin.ModelAdmin):
     inlines = [SequenceFeatureAliasAdmin]
     form = SequenceFeatureForm
     actions = [export_action_xlsx, export_action_tsv]
-    djangoql_schema = SequenceFeatureQLSchema
+    djangoql_schema = GmoRegisterEntryQLSchema
     djangoql_completion_enabled_by_default = False
 
     @admin.display(description="aliases")
@@ -386,3 +400,63 @@ class SpeciesAdmin(admin.ModelAdmin):
     @admin.display(description="name")
     def name(self, instance):
         return instance.unified_name
+
+
+@admin.register(GmoRegisterEntry, site=admin_site)
+class GmoRegisterEntryAdmin(
+    SimpleHistoryAdmin, DjangoQLSearchMixin, ComplianceAdminSiteMixin, admin.ModelAdmin
+):
+    def __init__(self, model, admin_site):
+        super().__init__(model, admin_site)
+
+        self.list_display_links = getattr(model, "_list_display_links", ["id"])
+        self.search_fields = getattr(model, "_search_fields", ["id"])
+        self.list_display = getattr(model, "_list_display", None)
+        self.obj_specific_fields = getattr(model, "_obj_specific_fields", [])
+        self.obj_unmodifiable_fields = getattr(model, "_obj_unmodifiable_fields", [])
+        self.add_view_fieldsets = getattr(model, "_add_view_fieldsets", [])
+        self.change_view_fieldsets = getattr(model, "_change_view_fieldsets", [])
+        self.autocomplete_fields = getattr(model, "_autocomplete_fields", [])
+        self.actions = getattr(model, "_actions", [])
+        self.list_filter = getattr(model, "_list_filter", [])
+        self.ordering = getattr(model, "_ordering", ["-created_date_time"])
+        self.readonly_fields = getattr(model, "_readonly_fields", [])
+
+    list_per_page = 25
+    djangoql_schema = GmoRegisterEntryQLSchema
+
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+
+        qs = annotate_queryset_with_parent_species(qs)
+
+        return qs.select_related("content_type").prefetch_related(
+            "content_object", "projects"
+        )
+
+    @admin.display(description="Species", ordering="parent_species")
+    def parent_species_formatted(self, obj):
+        return obj.parent_species
+
+    def get_fields(self, request, obj=None):
+        if obj is None:
+            return list(self.add_view_fieldsets)
+
+        if obj.content_object and hasattr(
+            obj.content_object, "_gmo_register_entry_fields"
+        ):
+            fields = (
+                obj.content_object._gmo_register_entry_fields
+                + self.obj_unmodifiable_fields
+            )
+
+        else:
+            fields = self.change_view_fieldsets
+
+        return ["content_object_formatted_link"] + list(fields)
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

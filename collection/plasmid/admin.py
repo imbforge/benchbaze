@@ -13,16 +13,18 @@ from django.utils.html import format_html
 
 from collection.shared.admin import (
     AddLocationInline,
-    BiologicalAgentRegistryEntryFormSetInline,
+    BiologicalAgentRegisterEntryInline,
     CollectionUserProtectionAdmin,
     CustomGuardedModelAdmin,
+    GmoRegisterEntryInline,
     LocationInline,
     SortAutocompleteResultsId,
 )
 from collection.shared.forms import PersistentClearableFileInput
 from collection.shared.map_dna.utils.common import get_map_dna_feature_names
 from collection.shared.map_dna.utils.detect_features import detect_map_dna_features
-from common.admin import AddDocFileInlineMixin, DocFileInlineMixin
+from common.admin import AddDocFileInlineMixin, DocFileInlineMixin, save_history_field
+from compliance.gmo_register.models import GenTechMethod
 from compliance.models import SequenceFeature
 
 from .models import PlasmidDoc
@@ -41,6 +43,26 @@ class PlasmidAddDocInline(AddDocFileInlineMixin):
     """Inline to add new plasmid documents"""
 
     model = PlasmidDoc
+
+
+class GmoRegisterEntryInlinePlasmid(GmoRegisterEntryInline):
+    """Inline to view the GMO Register Entry for a plasmid"""
+
+    def get_formset(self, request, obj=None, **kwargs):
+        """Conditionally collapse the inline if there are no viruses in the cell line with safety level > 1"""
+
+        formset = super().get_formset(request, obj, **kwargs)
+
+        if "gentech_methods" in formset.form.base_fields:
+            transformation = GenTechMethod.objects.get(
+                english_name__iexact="transformation"
+            )
+            formset.form.base_fields["gentech_methods"].initial = [transformation.pk]
+        if "ecoli_strains" in formset.form.base_fields:
+            formset.form.base_fields[
+                "ecoli_strains"
+            ].initial = request.tenant.ecoli_strain_ids
+        return formset
 
 
 class PlasmidAdmin(
@@ -204,7 +226,8 @@ class PlasmidAdmin(
 
     djangoql_schema = PlasmidQLSchema
     inlines = [
-        BiologicalAgentRegistryEntryFormSetInline,
+        GmoRegisterEntryInlinePlasmid,
+        BiologicalAgentRegisterEntryInline,
         LocationInline,
         AddLocationInline,
         PlasmidDocInline,
@@ -231,21 +254,28 @@ class PlasmidAdmin(
 
         obj = self.model.objects.get(pk=form.instance.id)
 
+        gmo_register_entry = obj.gmo_register_entry.get()
+        sequence_features_changed = False
+
         # If needed, clear sequence features
         if self.clear_sequence_features:
-            obj.sequence_features.clear()
+            gmo_register_entry.sequence_features.clear()
+            sequence_features_changed = True
 
         # If needed, add map features to sequence features, and display a warning message
         # if any map features could not be added
         if self.is_new_map:
             if not self.new_obj:
-                obj.sequence_features.clear()
+                gmo_register_entry.sequence_features.clear()
+                sequence_features_changed = True
 
             feature_ids = request.POST.get("map_dna_sequence_feature_ids")
             if feature_ids:
-                feature_ids = feature_ids.split(",")
-                sequence_features = SequenceFeature.objects.filter(id__in=feature_ids)
-                obj.sequence_features.add(*list(sequence_features))
+                sequence_features = SequenceFeature.objects.filter(
+                    id__in=feature_ids.split(",")
+                )
+                gmo_register_entry.sequence_features.add(*list(sequence_features))
+                sequence_features_changed = True
 
             # Fall back in case the user hasn't saved the map from OVE
             else:
@@ -264,7 +294,10 @@ class PlasmidAdmin(
                         aliases = list(
                             sequence_features.values_list("alias__label", flat=True)
                         )
-                        obj.sequence_features.add(*list(sequence_features))
+                        gmo_register_entry.sequence_features.add(
+                            *list(sequence_features)
+                        )
+                        sequence_features_changed = True
                         unknown_feat_name_list = [
                             feat for feat in feature_names if feat not in aliases
                         ]
@@ -280,7 +313,7 @@ class PlasmidAdmin(
                                     "The following map features were not added to "
                                     "<span style='background-color:rgba(0,0,0,0.1);'>Sequence Features</span>,"
                                     " because they cannot be found in the database: "
-                                    "<span class='missing-formz-features' style='background-color:rgba(255,0,0,0.2)'>{}</span>. "
+                                    "<span class='missing-compliance-sequence-features' style='background-color:rgba(255,0,0,0.2)'>{}</span>. "
                                     "You may want to add them manually yourself below.",
                                     unknown_feat_name_list,
                                 ),
@@ -298,6 +331,18 @@ class PlasmidAdmin(
             history_obj.save()
         else:
             obj.save_without_historical_record()
+
+        # If sequence features were changed, create a new history record for the GmoRegisterEntry
+        # and save the sequence features to the history field
+        if sequence_features_changed:
+            gmo_register_entry.history_change_reason = "Updated sequence features"
+            gmo_register_entry.save()
+            new_entry_history = gmo_register_entry.history.order_by(
+                "-history_date", "-history_id"
+            ).first()
+            save_history_field(
+                gmo_register_entry, new_entry_history, "history_sequence_features"
+            )
 
         super().save_history_fields(form, obj)
 
@@ -440,10 +485,10 @@ class PlasmidAdmin(
         # For new objects
         if not obj:
             # Set default E. coli strains
-            if "compliance_ecoli_strains" in form.base_fields:
-                form.base_fields[
-                    "compliance_ecoli_strains"
-                ].initial = request.tenant.ecoli_strain_ids
+            # if "compliance_ecoli_strains" in form.base_fields:
+            #     form.base_fields[
+            #         "compliance_ecoli_strains"
+            #     ].initial = request.tenant.ecoli_strain_ids
             # Set storage type
             if (
                 "storage_type" in form.base_fields

@@ -1,13 +1,33 @@
 import io
 from datetime import date
 from unittest import skip
+from unittest.mock import Mock, patch
 
 from django.contrib.auth import get_user_model
+from django.contrib.contenttypes.models import ContentType
 from django.forms import ValidationError
+from django.test import SimpleTestCase
+from django_tenants.test.cases import FastTenantTestCase
 from openpyxl import Workbook
 
+from collection.oligo.models import Oligo
+from collection.otherbacteriumstrain.models import OtherBacteriumStrain
+from collection.shared.utilities import get_gmo_register_sequence_features
+from collection.wormstrain.models import WormStrain
+from common.actions import create_export_resource
+from common.admin_site import admin_site
+from compliance.utilities import (
+    annotate_queryset_with_parent_species,
+)
+
+from .admin import GmoRegisterEntryAdmin
+from .filters import (
+    OrganismDestroyedDateFilter,
+    OrganismEffectiveCreatedDateFilter,
+)
 from .models import (
     GenTechMethod,
+    GmoRegisterEntry,
     Header,
     NucleicAcidPurity,
     NucleicAcidRisk,
@@ -19,14 +39,170 @@ from .models import (
     ZkbsOncogene,
     ZkbsPlasmid,
 )
+from .search import (
+    GmoRegisterEntryEffectiveCreatedDateField,
+)
 from .update_zkbs_records import (
     update_zkbs_celllines,
     update_zkbs_oncogenes,
     update_zkbs_plasmids,
 )
-from django_tenants.test.cases import FastTenantTestCase
 
 User = get_user_model()
+
+
+class GmoRegisterExportTests(SimpleTestCase):
+    def test_exports_all_configured_custom_fields_in_order(self):
+        resource = create_export_resource(GmoRegisterEntry)()
+
+        self.assertEqual(
+            resource.get_export_headers(),
+            [
+                "GVO-Bezeichnung",
+                "GVO-RG",
+                "Erzeugt",
+                "Entsorgt",
+                "Empfängerorganismus",
+                "Empfängerorganismus RG",
+                "Vektor/en",
+                "Nukleinsäure (Spender, RG, Reinheitsgrad)",
+                "Projekt/e",
+            ],
+        )
+
+    def test_custom_fields_format_related_values(self):
+        resource = create_export_resource(GmoRegisterEntry)()
+        feature = Mock(
+            nuc_acid_risk=Mock(german_name="nicht bekannt"),
+            nuc_acid_purity=Mock(german_name="synthetisch"),
+        )
+        feature.name = "AmpR"
+        feature.donor_species_display_names.return_value = "Homo sapiens"
+        sequence_features = Mock()
+        sequence_features.filter.return_value = [feature]
+        content_object = Mock(
+            gmo_register_species=Mock(risk_group=2),
+            all_instock_plasmids=[Mock(id=12), Mock(id=34)],
+            gmo_register_sequence_features=sequence_features,
+        )
+        entry = Mock(
+            content_object=content_object,
+            parent_species="Homo sapiens",
+        )
+
+        self.assertEqual(
+            resource.dehydrate_parent_species_custom_field(entry), "Homo sapiens"
+        )
+        self.assertEqual(
+            resource.dehydrate_parent_species_risk_group_custom_field(entry), 2
+        )
+        self.assertEqual(resource.dehydrate_vectors_custom_field(entry), "12, 34")
+        self.assertEqual(
+            resource.dehydrate_nucleic_acid_custom_field(entry),
+            "AmpR (Homo sapiens, nicht bekannt, synthetisch)",
+        )
+
+
+class OrganismEffectiveCreatedDateFilterTests(SimpleTestCase):
+    def setUp(self):
+        self.model_admin = Mock()
+        self.model_admin.model = GmoRegisterEntry
+        effective_queryset = Mock()
+        effective_queryset.values_list.return_value = []
+        self.model_admin.get_queryset.return_value = effective_queryset
+
+    @patch("compliance.gmo_register.filters.timezone.localdate")
+    def test_lookups_are_current_and_four_previous_years(self, localdate):
+        localdate.return_value = date(2026, 12, 9)
+        effective_filter = OrganismEffectiveCreatedDateFilter(
+            request=None,
+            params={},
+            model=GmoRegisterEntry,
+            model_admin=self.model_admin,
+        )
+
+        lookups = effective_filter.lookups(None, self.model_admin)
+
+        self.assertEqual(
+            lookups,
+            (
+                ("2026", "2026"),
+                ("2025", "2025"),
+                ("2024", "2024"),
+                ("2023", "2023"),
+                ("2022", "2022"),
+            ),
+        )
+
+    def test_queryset_filters_explicit_and_fallback_dates(self):
+        effective_filter = OrganismEffectiveCreatedDateFilter(
+            request=None,
+            params={"effective_created_date": "2026"},
+            model=GmoRegisterEntry,
+            model_admin=self.model_admin,
+        )
+        queryset = Mock()
+
+        effective_filter.queryset(None, queryset)
+
+        queryset.filter.assert_called_once()
+
+
+class OrganismDestroyedDateFilterTests(SimpleTestCase):
+    def setUp(self):
+        self.model_admin = Mock()
+        self.model_admin.model = GmoRegisterEntry
+
+    def test_lookups_are_yes_and_no(self):
+        destroyed_filter = OrganismDestroyedDateFilter(
+            request=None,
+            params={},
+            model=GmoRegisterEntry,
+            model_admin=self.model_admin,
+        )
+
+        self.assertEqual(
+            destroyed_filter.lookups(None, self.model_admin),
+            (("yes", "Yes"), ("no", "No")),
+        )
+
+    def test_queryset_filters_entries_with_destroyed_date(self):
+        destroyed_filter = OrganismDestroyedDateFilter(
+            request=None,
+            params={"organism_destroyed": "yes"},
+            model=GmoRegisterEntry,
+            model_admin=self.model_admin,
+        )
+        queryset = Mock()
+
+        destroyed_filter.queryset(None, queryset)
+
+        queryset.filter.assert_called_once_with(organism_destroyed_date__isnull=False)
+
+    def test_queryset_filters_entries_without_destroyed_date(self):
+        destroyed_filter = OrganismDestroyedDateFilter(
+            request=None,
+            params={"organism_destroyed": "no"},
+            model=GmoRegisterEntry,
+            model_admin=self.model_admin,
+        )
+        queryset = Mock()
+
+        destroyed_filter.queryset(None, queryset)
+
+        queryset.filter.assert_called_once_with(organism_destroyed_date__isnull=True)
+
+
+class GmoRegisterEntryQLDateFieldTests(SimpleTestCase):
+    def test_effective_created_date_lookup_includes_fallback(self):
+        field = GmoRegisterEntryEffectiveCreatedDateField()
+        lookup = field.get_lookup([], "=", "2026-12-09")
+
+        self.assertEqual(field.name, "organism_created_date")
+        lookup_text = str(lookup)
+        self.assertIn("organism_created_date", lookup_text)
+        self.assertIn("created_date_time__date", lookup_text)
+        self.assertIn("2026", lookup_text)
 
 
 def _make_species(latin_name="Homo sapiens", **kwargs):
@@ -143,6 +319,99 @@ class ZkbsCellLineModelTest(FastTenantTestCase):
         self.assertFalse(self.cell_line.genetically_modified)
 
 
+class ParentSpeciesAnnotationTest(FastTenantTestCase):
+    def test_annotates_string_species_fields(self):
+        cell_line = ZkbsCellLine.objects.create(
+            name="HeLa",
+            synonym="",
+            organism="Homo sapiens",
+            risk_potential="2",
+            origin="",
+            virus="",
+            genetically_modified=False,
+        )
+        entry = GmoRegisterEntry.objects.create(
+            content_type=ContentType.objects.get_for_model(cell_line),
+            object_id=cell_line.pk,
+        )
+
+        annotated_entry = annotate_queryset_with_parent_species(
+            GmoRegisterEntry.objects.filter(pk=entry.pk)
+        ).get()
+
+        self.assertEqual(annotated_entry.parent_species, "Homo sapiens")
+
+    def test_annotates_related_species_fields(self):
+        user = User.objects.create_user(email="species-owner@example.com")
+        species = _make_species()
+        strain = OtherBacteriumStrain.objects.create(
+            name="Test strain",
+            species=species,
+            created_by=user,
+        )
+        entry = GmoRegisterEntry.objects.create(
+            content_type=ContentType.objects.get_for_model(strain),
+            object_id=strain.pk,
+        )
+
+        annotated_entry = annotate_queryset_with_parent_species(
+            GmoRegisterEntry.objects.filter(pk=entry.pk)
+        ).get()
+
+        self.assertEqual(annotated_entry.parent_species, "Homo sapiens")
+
+    def test_annotates_choice_species_display_value(self):
+        strain = WormStrain.objects.create(
+            name="N2",
+            organism="celegans",
+            created_by=User.objects.create_user(email="worm-owner@example.com"),
+        )
+        entry = GmoRegisterEntry.objects.create(
+            content_type=ContentType.objects.get_for_model(strain),
+            object_id=strain.pk,
+        )
+
+        annotated_entry = annotate_queryset_with_parent_species(
+            GmoRegisterEntry.objects.filter(pk=entry.pk)
+        ).get()
+
+        self.assertEqual(
+            annotated_entry.parent_species,
+            "Caenorhabditis elegans",
+        )
+
+
+class GmoRegisterEntryAdminQuerysetTest(FastTenantTestCase):
+    def test_projects_are_prefetched_for_list_display(self):
+        cell_line = ZkbsCellLine.objects.create(
+            name="HeLa",
+            synonym="",
+            organism="Homo sapiens",
+            risk_potential="2",
+            origin="",
+            virus="",
+            genetically_modified=False,
+        )
+        project = Project.objects.create(
+            title="Optimization project",
+            short_title="OPT",
+            short_title_english="Optimization project",
+        )
+        entry = GmoRegisterEntry.objects.create(content_object=cell_line)
+        entry.projects.add(project)
+
+        queryset = GmoRegisterEntryAdmin(GmoRegisterEntry, admin_site).get_queryset(
+            request=None
+        )
+        loaded_entry = queryset.get(pk=entry.pk)
+
+        with self.assertNumQueries(0):
+            self.assertEqual(
+                loaded_entry.projects_formatted(),
+                "Optimization project",
+            )
+
+
 class SpeciesModelTest(FastTenantTestCase):
     def setUp(self):
         self.species = _make_species()
@@ -231,6 +500,54 @@ class SpeciesModelTest(FastTenantTestCase):
 class SequenceFeatureModelTest(FastTenantTestCase):
     def setUp(self):
         self.feat = _make_sequence_feature(name="AmpR", common_feature=True)
+
+    def test_get_gmo_register_sequence_features_batches_entries(self):
+        first_species = _make_species(latin_name="First species")
+        second_species = _make_species(latin_name="Second species")
+        first_feature = _make_sequence_feature(name="First feature")
+        second_feature = _make_sequence_feature(name="Second feature")
+
+        first_entry = GmoRegisterEntry.objects.create(content_object=first_species)
+        first_entry.sequence_features.add(first_feature)
+        second_entry = GmoRegisterEntry.objects.create(content_object=second_species)
+        second_entry.sequence_features.add(first_feature, second_feature)
+
+        combined = get_gmo_register_sequence_features(
+            [first_species, second_species, first_species]
+        )
+
+        self.assertQuerySetEqual(
+            combined,
+            [first_feature, second_feature],
+            ordered=True,
+        )
+
+    def test_get_gmo_register_sequence_features_includes_direct_object_features(self):
+        oligo_feature = _make_sequence_feature(name="Oligo feature")
+        entry_feature = _make_sequence_feature(name="Entry feature")
+        species = _make_species(latin_name="Direct feature species")
+        user = User.objects.create_user(
+            email="direct-feature@example.com",
+            password="password",
+        )
+        oligo = Oligo.objects.create(
+            name="Direct feature oligo",
+            sequence="ATGCGATCG",
+            us_e="PCR",
+            created_by=user,
+        )
+        oligo.sequence_features.add(oligo_feature)
+
+        entry = GmoRegisterEntry.objects.create(content_object=species)
+        entry.sequence_features.add(entry_feature)
+
+        combined = get_gmo_register_sequence_features([oligo, species])
+
+        self.assertQuerySetEqual(
+            combined,
+            [entry_feature, oligo_feature],
+            ordered=True,
+        )
 
     def test_creation(self):
         self.assertEqual(self.feat.name, "AmpR")

@@ -3,9 +3,11 @@ from unittest.mock import Mock
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django_tenants.test.cases import FastTenantTestCase
 from rest_framework import status
 from rest_framework.test import APITestCase
-from django_tenants.test.cases import FastTenantTestCase
+
+from compliance.gmo_register.models import GmoRegisterEntry, SequenceFeature
 from tenants.utils import TenantAPIClient
 
 from .models import VirusInsect, VirusInsectDoc, VirusMammalian, VirusMammalianDoc
@@ -185,9 +187,19 @@ class VirusMammalianModelTest(FastTenantTestCase):
         """Test all_instock_plasmids returns empty when no plasmids"""
         self.assertEqual(self.virus.all_instock_plasmids.count(), 0)
 
-    def test_all_sequence_features_property_empty(self):
-        """Test all_sequence_features returns empty when none set"""
-        self.assertEqual(self.virus.all_sequence_features.count(), 0)
+    def test_gmo_register_sequence_features_property_empty(self):
+        """Test gmo_register_sequence_features returns empty when none set"""
+        self.assertEqual(self.virus.gmo_register_sequence_features.count(), 0)
+
+    def test_gmo_register_sequence_features_property_with_entry(self):
+        feature = SequenceFeature.objects.create(name="AmpR")
+        entry = GmoRegisterEntry.objects.create(content_object=self.virus)
+        entry.sequence_features.add(feature)
+
+        self.assertQuerySetEqual(
+            self.virus.gmo_register_sequence_features,
+            [feature],
+        )
 
     def test_name_with_special_characters(self):
         """Test name can contain special characters"""

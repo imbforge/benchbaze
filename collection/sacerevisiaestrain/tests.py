@@ -1,5 +1,6 @@
+from datetime import date
 from unittest import skip
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from django.contrib.admin.helpers import InlineAdminFormSet
 from django.contrib.admin.sites import AdminSite
@@ -15,10 +16,38 @@ from rest_framework.test import APITestCase
 from tenants.utils import TenantAPIClient
 
 from .admin import SaCerevisiaeStrainEpisomalPlasmidInline
-from .models import SaCerevisiaeStrain, SaCerevisiaeStrainDoc
+from .models import (
+    SaCerevisiaeStrain,
+    SaCerevisiaeStrainDoc,
+    SaCerevisiaeStrainEpisomalPlasmid,
+)
 
 User = get_user_model()
 _SC_COUNTER = 0
+
+
+class SaCerevisiaeStrainEpisomalPlasmidModelTests(SimpleTestCase):
+    @patch("collection.sacerevisiaestrain.models.random.randint", return_value=14)
+    def test_gmo_register_destroyed_date_for_transient_plasmid(self, randint):
+        episomal_plasmid = SaCerevisiaeStrainEpisomalPlasmid(
+            present_in_stocked_strain=False
+        )
+
+        destroyed_date = episomal_plasmid.get_gmo_register_destroyed_date(
+            date(2026, 1, 10)
+        )
+
+        self.assertEqual(destroyed_date, date(2026, 1, 24))
+        randint.assert_called_once_with(7, 28)
+
+    def test_gmo_register_destroyed_date_not_set_for_stocked_plasmid(self):
+        episomal_plasmid = SaCerevisiaeStrainEpisomalPlasmid(
+            present_in_stocked_strain=True
+        )
+
+        self.assertIsNone(
+            episomal_plasmid.get_gmo_register_destroyed_date(date(2026, 1, 10))
+        )
 
 
 class EpisomalPlasmidInlineRenderingTests(SimpleTestCase):
@@ -44,19 +73,43 @@ class EpisomalPlasmidInlineRenderingTests(SimpleTestCase):
             self.inline.template, {"inline_admin_formset": inline_formset}
         )
 
-    def test_empty_form_has_a_collapsible_registry_section(self):
+    def test_empty_form_has_open_register_sections(self):
         _, html = self.render_inline()
         headers, rows = html.split("</thead>", 1)
 
         self.assertIn('data-inline-type="tabular"', html)
         self.assertNotIn("column-biological_agent_", headers)
-        self.assertIn("<details>", rows)
-        self.assertIn("Entry Details", rows)
-        self.assertIn('class="registry-toggle registry-show">(Show)</span>', rows)
-        self.assertIn('class="registry-toggle registry-hide">(Hide)</span>', rows)
+        self.assertNotIn("column-gmo_", headers)
+        self.assertEqual(rows.count("<details open>"), 2)
+        self.assertIn('<label class="required"', rows)
+        self.assertEqual(rows.count("Entry"), 2)
+        self.assertIn('class="register-toggle register-show">(Show)</span>', rows)
+        self.assertIn('class="register-toggle register-hide">(Hide)</span>', rows)
         self.assertIn("-__prefix__-biological_agent_risk_group", rows)
+        self.assertIn("-__prefix__-gmo_risk_group", rows)
+        self.assertIn('class="biological-agent-register">', rows)
+        self.assertIn('class="gmo-register">', rows)
 
-    def test_errors_open_registry_section_without_duplicate_messages(self):
+    def test_gmo_autocomplete_uses_forward_register_relation(self):
+        projects_widget = self.formset_class.form.base_fields["gmo_projects"].widget
+        attrs = projects_widget.build_attrs({})
+
+        self.assertEqual(attrs["data-app-label"], "compliance")
+        self.assertEqual(attrs["data-model-name"], "gmoregisterentry")
+        self.assertEqual(attrs["data-field-name"], "projects")
+
+    def test_gmo_date_fields_use_admin_date_widget(self):
+        created_widget = self.formset_class.form.base_fields[
+            "gmo_organism_created_date"
+        ].widget
+        destroyed_widget = self.formset_class.form.base_fields[
+            "gmo_organism_destroyed_date"
+        ].widget
+
+        self.assertIn("vDateField", created_widget.attrs["class"])
+        self.assertIn("vDateField", destroyed_widget.attrs["class"])
+
+    def test_errors_open_register_section_without_duplicate_messages(self):
         prefix = self.formset_class.get_default_prefix()
         data = {
             f"{prefix}-TOTAL_FORMS": "1",
@@ -70,7 +123,7 @@ class EpisomalPlasmidInlineRenderingTests(SimpleTestCase):
         self.assertIn("<details open>", html)
         self.assertEqual(len(formset.forms[0].errors["biological_agent_risk_group"]), 1)
 
-    def test_only_displayed_registry_fields_are_validated(self):
+    def test_only_displayed_biological_agent_register_fields_are_validated(self):
         """Fields not shown by the inline (e.g. infectious) must not cause
         invisible validation errors"""
         prefix = self.formset_class.get_default_prefix()
@@ -80,7 +133,7 @@ class EpisomalPlasmidInlineRenderingTests(SimpleTestCase):
             f"{prefix}-MIN_NUM_FORMS": "0",
             f"{prefix}-MAX_NUM_FORMS": "1000",
             f"{prefix}-0-present_in_stocked_strain": "on",
-            f"{prefix}-0-biological_agent_agent_category": "False",
+            f"{prefix}-0-biological_agent_agent_category": "microorganism",
             f"{prefix}-0-biological_agent_sensitizing": "False",
             f"{prefix}-0-biological_agent_toxic": "False",
             f"{prefix}-0-biological_agent_risk_group": "2",
@@ -89,21 +142,29 @@ class EpisomalPlasmidInlineRenderingTests(SimpleTestCase):
 
         self.assertNotIn("biological_agent_infectious", formset.forms[0].fields)
         self.assertEqual(
-            set(formset.forms[0].errors) - {"plasmid"}, set(), formset.forms[0].errors
+            set(formset.forms[0].errors),
+            {
+                "plasmid",
+                "gmo_projects",
+                "gmo_risk_group",
+                "gmo_organism_created_date",
+            },
+            formset.forms[0].errors,
         )
 
-    def test_registry_help_is_rendered_as_tooltips(self):
+    def test_register_help_is_rendered_as_tooltips(self):
         _, html = self.render_inline()
-        registry = html.split('<td class="biological-agent-registry">', 1)[1]
+        register = html.split('<td class="biological-agent-register">', 1)[1]
         self.assertIn(
             'class="help help-tooltip" width="10" height="10" '
-            'alt="(Causes damage to organs or tissues. Includes recombinant/expressed genes.)" '
-            'title="Causes damage to organs or tissues. Includes recombinant/expressed genes."',
-            registry,
+            'alt="(Does it cause damage to organs or tissues? Includes recombinant '
+            'proteins/expressed genes.)" title="Does it cause damage to organs or '
+            'tissues? Includes recombinant proteins/expressed genes."',
+            register,
         )
-        self.assertNotIn('<div class="help">', registry)
+        self.assertNotIn('<div class="help">', register)
 
-    def test_each_row_has_its_own_registry_section(self):
+    def test_each_row_has_its_own_register_section(self):
         prefix = self.formset_class.get_default_prefix()
         data = {
             f"{prefix}-TOTAL_FORMS": "2",
@@ -118,9 +179,76 @@ class EpisomalPlasmidInlineRenderingTests(SimpleTestCase):
         second_row = html.split(f'id="{prefix}-1"', 1)[1].split("</tr>", 1)[0]
 
         for index, row in enumerate((first_row, second_row)):
-            self.assertEqual(row.count("<details"), 1)
+            self.assertEqual(row.count("<details"), 2)
             self.assertIn(f"{prefix}-{index}-biological_agent_risk_group", row)
             self.assertNotIn(f"{prefix}-{1 - index}-biological_agent_risk_group", row)
+            self.assertIn(f"{prefix}-{index}-gmo_risk_group", row)
+            self.assertNotIn(f"{prefix}-{1 - index}-gmo_risk_group", row)
+
+    @patch("collection.shared.forms.ContentType.objects.get_for_model")
+    @patch("collection.shared.forms.GmoRegisterEntry.objects.update_or_create")
+    def test_formset_saves_gmo_register_fields(self, update_or_create, get_for_model):
+        project = Mock()
+        sequence_feature = Mock()
+        entry = Mock()
+        update_or_create.return_value = (entry, True)
+        instance = Mock(pk=42)
+        form = Mock(
+            gmo_register_fields=(
+                "projects",
+                "risk_group",
+                "sequence_features",
+            ),
+            cleaned_data={
+                "gmo_projects": [project],
+                "gmo_risk_group": 2,
+                "gmo_sequence_features": [sequence_feature],
+            },
+            changed_data=["created_date", "gmo_projects"],
+        )
+        formset = self.formset_class(instance=self.parent)
+
+        formset.save_gmo_register_entry(form, instance)
+
+        update_or_create.assert_called_once_with(
+            content_type=get_for_model.return_value,
+            object_id=42,
+            defaults={"risk_group": 2},
+        )
+        entry.projects.set.assert_called_once_with([project])
+        entry.sequence_features.set.assert_called_once_with([sequence_feature])
+
+    @patch("collection.shared.forms.GmoRegisterEntry.objects.update_or_create")
+    def test_formset_does_not_save_unchanged_gmo_register_fields(
+        self, update_or_create
+    ):
+        form = Mock(
+            gmo_register_fields=("projects", "risk_group"),
+            changed_data=["created_date"],
+        )
+
+        self.formset_class(instance=self.parent).save_gmo_register_entry(
+            form, Mock(pk=42)
+        )
+
+        update_or_create.assert_not_called()
+
+    @patch(
+        "collection.shared.forms.BiologicalAgentRegisterEntry.objects.update_or_create"
+    )
+    def test_formset_does_not_save_unchanged_biological_register_fields(
+        self, update_or_create
+    ):
+        form = Mock(
+            biological_agent_register_fields=("agent_category", "risk_group"),
+            changed_data=["destroyed_date"],
+        )
+
+        self.formset_class(instance=self.parent).save_biological_agent_register_entry(
+            form, Mock(pk=42)
+        )
+
+        update_or_create.assert_not_called()
 
 
 def _make_sacerev(user, name=None, **kwargs):

@@ -1,5 +1,6 @@
+from datetime import date
 from unittest import skip
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -9,7 +10,11 @@ from rest_framework.test import APITestCase
 from tenants.utils import TenantAPIClient
 from django_tenants.test.cases import FastTenantTestCase
 
-from .models import ScPombeStrain, ScPombeStrainDoc
+from .models import (
+    ScPombeStrain,
+    ScPombeStrainDoc,
+    ScPombeStrainEpisomalPlasmid,
+)
 
 User = get_user_model()
 _SP_BOX = 1
@@ -37,6 +42,24 @@ class ScPombeStrainModelTest(FastTenantTestCase):
     def test_str_uses_genotype_property(self):
         expected_genotype = self.strain.genotype
         self.assertEqual(str(self.strain), f"{self.strain.id} - {expected_genotype}")
+
+    @patch("collection.scpombestrain.models.random.randint", return_value=14)
+    def test_gmo_register_destroyed_date_for_transient_plasmid(self, randint):
+        episomal_plasmid = ScPombeStrainEpisomalPlasmid(present_in_stocked_strain=False)
+
+        destroyed_date = episomal_plasmid.get_gmo_register_destroyed_date(
+            date(2026, 1, 10)
+        )
+
+        self.assertEqual(destroyed_date, date(2026, 1, 24))
+        randint.assert_called_once_with(7, 28)
+
+    def test_gmo_register_destroyed_date_not_set_for_stocked_plasmid(self):
+        episomal_plasmid = ScPombeStrainEpisomalPlasmid(present_in_stocked_strain=True)
+
+        self.assertIsNone(
+            episomal_plasmid.get_gmo_register_destroyed_date(date(2026, 1, 10))
+        )
 
     def test_genotype_property_without_auxotrophic_marker(self):
         self.assertEqual(self.strain.genotype, self.strain.name)

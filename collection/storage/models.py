@@ -177,10 +177,6 @@ class Location(models.Model):
         self.description = self.description.strip()
         super().save(force_insert, force_update, using, update_fields)
 
-    @property
-    def compliance_label(self):
-        return self.name
-
 
 class LocationName(models.Model):
     name = models.CharField(
@@ -324,6 +320,15 @@ class LocationItem(models.Model):
 
     @property
     def compliance_label(self):
-        return " | ".join(
-            [str(e) for e in [self.location.name, self.box, self.coordinate] if e]
-        )
+        """Return a string representation of the location item for compliance purposes."""
+
+        if not self.location:
+            return ""
+
+        label = str(self.location.name)
+        position = f"Box {self.box}"
+
+        if self.coordinate:
+            position += f" - {self.coordinate}"
+
+        return f"{label} ({position})" if self.box else label

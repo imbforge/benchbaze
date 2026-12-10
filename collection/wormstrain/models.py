@@ -10,6 +10,7 @@ from collection.shared.models import (
     BaseCollectionModel,
     CommonCollectionModelPropertiesMixin,
     FormZFieldsMixin,
+    GmoRegisterMixin,
     HistoryDocFieldMixin,
     LocationMixin,
     MapFileCheckPropertiesMixin,
@@ -273,6 +274,7 @@ class WormStrain(
     ZebraLabelFieldsMixin,
     CommonCollectionModelPropertiesMixin,
     FormZFieldsMixin,
+    GmoRegisterMixin,
     HistoryDocFieldMixin,
     LocationMixin,
     ApprovalFieldsMixin,
@@ -562,20 +564,12 @@ class WormStrain(
     stocked.field_type = models.BooleanField
 
     @property
-    def all_sequence_features(self):
-        """Returns all features in stocked organism"""
-
-        elements = self.sequence_features.all()
-        all_plasmids = self.integrated_dna_plasmids.all()
-        all_oligos = self.integrated_dna_oligos.all()
-        all_alleles = self.alleles.all()
-        for pl in all_plasmids:
-            elements = elements | pl.sequence_features.all()
-        for ol in all_oligos:
-            elements = elements | ol.sequence_features.all()
-        for al in all_alleles:
-            elements = elements | al.sequence_features.all()
-        return elements.distinct().order_by("name")
+    def gmo_register_objects(self):
+        objects = super().gmo_register_objects
+        objects.extend(self.integrated_dna_plasmids.all())
+        objects.extend(self.integrated_dna_oligos.all())
+        objects.extend(self.alleles.all())
+        return objects
 
     @property
     def all_instock_plasmids(self):
@@ -613,7 +607,7 @@ class WormStrain(
         return self.history_all_plasmids_in_stocked_strain
 
     @property
-    def compliance_species(self):
+    def gmo_register_species(self):
         species = Species(
             latin_name=self.get_organism_display(),
             risk_group=self.compliance_risk_group,
@@ -621,7 +615,7 @@ class WormStrain(
         return species
 
     @property
-    def compliance_genotype(self):
+    def gmo_register_genotype(self):
         return self.chromosomal_genotype
 
     def save(

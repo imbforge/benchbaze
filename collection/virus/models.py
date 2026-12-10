@@ -7,6 +7,7 @@ from collection.shared.models import (
     BaseCollectionModel,
     CommonCollectionModelPropertiesMixin,
     FormZFieldsMixin,
+    GmoRegisterMixin,
     HistoryDocFieldMixin,
     LocationMixin,
 )
@@ -78,6 +79,7 @@ class VirusBase(
     CommonCollectionModelPropertiesMixin,
     HistoryDocFieldMixin,
     FormZFieldsMixin,
+    GmoRegisterMixin,
     LocationMixin,
     ApprovalFieldsMixin,
     BaseCollectionModel,
@@ -177,24 +179,15 @@ class VirusBase(
         return self.helper_plasmids.all().distinct().order_by("id")
 
     @property
-    def all_sequence_features(self):
-        """Returns all features in a virus"""
-
-        elements = self.sequence_features.all()
-        all_plasmids = self.helper_plasmids.all()
-        for pl in all_plasmids:
-            elements = elements | pl.sequence_features.all()
-
+    def gmo_register_objects(self):
+        objects = super().gmo_register_objects
+        objects.extend(self.helper_plasmids.all())
         if self.helper_cellline:
-            elements = (
-                elements.distinct()
-                | self.helper_cellline.all_sequence_features.all().distinct()
-            )
-
-        return elements.distinct().order_by("name")
+            objects.extend(self.helper_cellline.gmo_register_objects)
+        return objects
 
     @property
-    def compliance_species(self):
+    def gmo_register_species(self):
         if self.helper_cellline:
             species = self.helper_cellline.organism
             species.virus_helper = self.helper_cellline
@@ -398,16 +391,6 @@ class VirusInsect(VirusBase):
             },
         ],
     ]
-
-    @property
-    def all_sequence_features(self):
-        """Returns all features in an insect virus"""
-
-        elements = (
-            super().all_sequence_features
-            | self.helper_ecolistrain.all_sequence_features.all().distinct()
-        )
-        return elements.distinct().order_by("name")
 
     def clean_field_helper_ecolistrain(self):
         if self.typ_e != "other" and not self.helper_ecolistrain:

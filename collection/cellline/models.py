@@ -12,6 +12,7 @@ from collection.shared.models import (
     CommonCollectionModelPropertiesMixin,
     FormZFieldsMixin,
     GetNameBioagentRegisterRelatedMixin,
+    GmoRegisterMixin,
     HistoryDocFieldMixin,
     HistoryPlasmidsFieldsMixin,
     LocationMixin,
@@ -51,6 +52,7 @@ class CellLine(
     ZebraLabelFieldsMixin,
     CommonCollectionModelPropertiesMixin,
     FormZFieldsMixin,
+    GmoRegisterMixin,
     HistoryPlasmidsFieldsMixin,
     HistoryDocFieldMixin,
     LocationMixin,
@@ -256,6 +258,15 @@ class CellLine(
         "risk_group",
     ]
     _bioagent_register_entry_default_category = "established_human"
+    _gmo_register_entry_fields = [
+        "projects",
+        "risk_group",
+        "zkbs_cell_line",
+        "organism_created_date",
+        "organism_destroyed_date",
+        "gentech_methods",
+        "sequence_features",
+    ]
 
     # Methods
     def __str__(self):
@@ -285,26 +296,26 @@ class CellLine(
         )
 
     @property
-    def all_sequence_features(self):
-        elements = super().all_sequence_features
-        for pl in self.all_instock_plasmids:
-            elements = elements | pl.sequence_features.all()
+    def gmo_register_objects(self):
+        objects = super().gmo_register_objects
+        for plasmid in self.all_instock_plasmids:
+            objects.extend(plasmid.gmo_register_objects)
         for virus in self.all_instock_viruses:
-            elements = elements | virus.sequence_features.all()
-        return elements.distinct().order_by("name")
+            objects.extend(virus.gmo_register_objects)
+        return objects
 
     @property
     def plasmids_in_model(self):
         return self.all_instock_plasmids.order_by("id").values_list("id", flat=True)
 
     @property
-    def compliance_species(self):
+    def gmo_register_species(self):
         species = self.organism
         species.risk_group = self.compliance_risk_group
         return species
 
     @property
-    def compliance_s2_plasmids(self):
+    def gmo_register_s2_plasmids(self):
         return (
             self.celllineepisomalplasmid_set.filter(s2_work_episomal_plasmid=True)
             .distinct()
@@ -312,11 +323,11 @@ class CellLine(
         )
 
     @property
-    def compliance_transfected(self):
+    def gmo_register_transfected(self):
         return True
 
     @property
-    def compliance_virus_packaging_cell_line(self):
+    def gmo_register_virus_packaging_cell_line(self):
         try:
             virus_packaging_cell_line = ZkbsCellLine.objects.filter(
                 name__iexact="293T (HEK 293T)"
@@ -337,7 +348,9 @@ class CellLine(
         return self.viruses_mammalian_integrated.all()
 
 
-class CellLineEpisomalPlasmid(GetNameBioagentRegisterRelatedMixin, models.Model):
+class CellLineEpisomalPlasmid(
+    GetNameBioagentRegisterRelatedMixin, GmoRegisterMixin, models.Model
+):
     _inline_foreignkey_fieldname = "cell_line"
 
     class Meta:
@@ -359,34 +372,63 @@ class CellLineEpisomalPlasmid(GetNameBioagentRegisterRelatedMixin, models.Model)
     created_date = models.DateField("created", blank=False, null=True)
     destroyed_date = models.DateField("destroyed", blank=True, null=True)
 
-    def save(
-        self, force_insert=False, force_update=False, using=None, update_fields=None
-    ):
-        # If destroyed date not present and plasmid not in stocked strain, automatically set destroyed date
-        if not self.destroyed_date and self.created_date:
-            if self.s2_work_episomal_plasmid:
-                self.destroyed_date = self.created_date + timedelta(days=2)
-            else:
-                self.destroyed_date = self.created_date + timedelta(
-                    days=random.randint(7, 28)
-                )
-
-        super().save(force_insert, force_update, using, update_fields)
+    _gmo_register_entry_fields = [
+        "projects",
+        "risk_group",
+        "organism_created_date",
+        "organism_destroyed_date",
+        "gentech_methods",
+    ]
 
     def is_highlighted(self):
         return self.s2_work_episomal_plasmid
 
     @property
-    def _parent_obj(self):
+    def gmo_register_species(self):
+        return self.cell_line.gmo_register_species
+
+    @property
+    def parent_collection_object(self):
         return self.cell_line
 
     @property
-    def _child_obj(self):
+    def child_collection_object(self):
         return self.plasmid
+
+    @property
+    def gmo_register_objects(self):
+        return [
+            *self.cell_line.gmo_register_objects,
+            *self.plasmid.gmo_register_objects,
+        ]
+
+    @property
+    def all_instock_plasmids(self):
+        # Collect the IDs first so combining cell-line and episomal plasmids
+        # remains a normal queryset operation rather than a Django queryset OR.
+        plasmid_ids = set(
+            self.cell_line.all_instock_plasmids.values_list("pk", flat=True)
+        )
+        plasmid_ids.add(self.plasmid_id)
+        return (
+            self.plasmid.__class__.objects.filter(pk__in=plasmid_ids)
+            .distinct()
+            .order_by("id")
+        )
+
+    def get_gmo_register_destroyed_date(self, organism_created_date):
+        if not organism_created_date:
+            return None
+
+        retention_days = 2 if self.s2_work_episomal_plasmid else random.randint(7, 28)
+        return organism_created_date + timedelta(days=retention_days)
 
 
 class CellLineVirusTransient(
-    GetNameBioagentRegisterRelatedMixin, OwnershipFieldsMixin, models.Model
+    GetNameBioagentRegisterRelatedMixin,
+    GmoRegisterMixin,
+    OwnershipFieldsMixin,
+    models.Model,
 ):
     _inline_foreignkey_fieldname = "cell_line"
     _history_use_through_model_id = True
@@ -431,12 +473,32 @@ class CellLineVirusTransient(
             )
         ]
 
+    _gmo_register_entry_fields = [
+        "projects",
+        "risk_group",
+        "organism_created_date",
+        "organism_destroyed_date",
+        "gentech_methods",
+    ]
+
     def __str__(self):
         return f"{self.virus} ({self.virus_type}), {self.created_date}"
 
     @property
+    def gmo_register_species(self):
+        return self.cell_line.gmo_register_species
+
+    @property
+    def gmo_register_kbs_cell_line(self):
+        return self.cell_line.zkbs_cell_line
+
+    @property
     def virus(self):
         return self.virus_mammalian or self.virus_insect
+
+    @property
+    def virus_id(self):
+        return self.virus.id if self.virus else None
 
     @property
     def virus_type(self):
@@ -445,9 +507,24 @@ class CellLineVirusTransient(
         return None
 
     @property
-    def _parent_obj(self):
+    def parent_collection_object(self):
         return self.cell_line
 
     @property
-    def _child_obj(self):
+    def child_collection_object(self):
         return self.virus
+
+    @property
+    def gmo_register_objects(self):
+        return [
+            *self.cell_line.gmo_register_objects,
+            *self.virus.gmo_register_objects,
+        ]
+
+    @property
+    def all_instock_plasmids(self):
+        return self.cell_line.all_instock_plasmids
+
+    @property
+    def all_instock_viruses(self):
+        return self.virus.__class__.objects.filter(pk=self.virus_id)

@@ -14,6 +14,7 @@ from ..shared.models import (
     BaseCollectionModel,
     CommonCollectionModelPropertiesMixin,
     FormZFieldsMixin,
+    GmoRegisterMixin,
     LocationMixin,
     MapFileCheckPropertiesMixin,
     ZebraLabelFieldsMixin,
@@ -46,6 +47,7 @@ class Plasmid(
     DownloadFileNameMixin,
     CommonCollectionModelPropertiesMixin,
     FormZFieldsMixin,
+    GmoRegisterMixin,
     LocationMixin,
     MapFileCheckPropertiesMixin,
     ApprovalFieldsMixin,
@@ -246,6 +248,16 @@ class Plasmid(
         ],
     ]
     _bioagent_register_entry_default_category = "microorganism"
+    _gmo_register_entry_fields = [
+        "projects",
+        "risk_group",
+        "zkbs_plasmid",
+        "ecoli_strains",
+        "gentech_methods",
+        "sequence_features",
+        "organism_created_date",
+        "organism_destroyed_date",
+    ]
 
     # Methods
     def __str__(self):
@@ -263,6 +275,14 @@ class Plasmid(
             )
 
         super().save(force_insert, force_update, using, update_fields)
+
+    def get_gmo_register_destroyed_date(self, organism_created_date):
+        tenant = get_current_tenant()
+        if tenant.plasmid_storage_type != "plasmid":
+            return None
+
+        created_date = organism_created_date or datetime.now().date()
+        return created_date + timedelta(days=random.randint(7, 21))
 
     @property
     def all_plasmids_with_maps(self):

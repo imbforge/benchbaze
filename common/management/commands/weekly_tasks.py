@@ -16,6 +16,7 @@ from django.utils import timezone
 from django_tenants.utils import get_tenant_model, schema_context
 
 from approval.models import Approval
+from collection.shared.utilities import get_gmo_register_entry
 
 User = get_user_model()
 
@@ -148,10 +149,11 @@ class Command(BaseCommand):
 
         # Collect project leader IDs from the approval records
         for approval_obj in qs:
+            gmo_register_entry = get_gmo_register_entry(approval_obj.content_object)
+            if gmo_register_entry is None:
+                continue
             project_leader_ids = list(
-                approval_obj.content_object.compliance_projects.all().values_list(
-                    "project_leader", flat=True
-                )
+                gmo_register_entry.projects.values_list("project_leader", flat=True)
             )
             ids.extend(project_leader_ids)
 

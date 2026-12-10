@@ -210,14 +210,14 @@ class OtherBacteriumStrainModelTest(FastTenantTestCase):
         strain = _make_otherbacteriumstrain(self.user, name="Use Test", us_e="Research")
         self.assertEqual(strain.us_e, "Research")
 
-    def test_compliance_species_property(self):
-        """Test compliance_species property"""
+    def test_gmo_register_species_property(self):
+        """Test gmo_register_species property"""
         if self.strain.species is not None:
-            species_obj = self.strain.compliance_species
+            species_obj = self.strain.gmo_register_species
             self.assertEqual(species_obj, self.strain.species)
         else:
             with self.assertRaises(AttributeError):
-                _ = self.strain.compliance_species
+                _ = self.strain.gmo_register_species
 
 
 class OtherBacteriumStrainDocModelTest(FastTenantTestCase):

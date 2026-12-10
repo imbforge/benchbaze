@@ -7,6 +7,11 @@ from django import forms
 from django.apps import apps
 from django.contrib import admin, messages
 from django.contrib.admin.utils import unquote
+from django.contrib.admin.widgets import (
+    AdminDateWidget,
+    AutocompleteSelect,
+    AutocompleteSelectMultiple,
+)
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.admin import GenericStackedInline
 from django.contrib.contenttypes.forms import BaseGenericInlineFormSet
@@ -31,8 +36,8 @@ from guardian.shortcuts import (
 )
 
 from collection.shared.forms import (
-    FormSetForBiologicalAgentRegistryFields,
-    InlineFormForBiologicalAgentRegistryFields,
+    ComplianceFormset,
+    ComplianceInlineForm,
 )
 from collection.storage.models import LocationItem
 from common.admin import (
@@ -45,6 +50,7 @@ from common.admin import (
 )
 from common.model_clone import CustomClonableModelAdmin
 from common.search import check_search_length
+from compliance.gmo_register.models import GmoRegisterEntry
 from compliance.models import (
     BiologicalAgentRegisterEntry,
     SequenceFeature,
@@ -387,7 +393,7 @@ class CollectionUserProtectionAdmin(CollectionBaseAdmin):
 
         # Set fieldsets
         change_view_fieldsets = self.change_view_fieldsets.copy()
-        # For approval view, uncollapse FormZ section
+        # For approval view, uncollapse GMO REGISTER section
         if request.GET.get("_approval", "") and self.show_formz:
             compliance_idx = next(
                 filter(
@@ -849,16 +855,16 @@ class AddLocationInline(LocationInlineBaseMixin, AddInlineMixin):
         return super().get_queryset(request)
 
 
-class BiologicalAgentRegistryEntryFormSet(BaseGenericInlineFormSet):
+class CheckNumberInlineFormSet(BaseGenericInlineFormSet):
+    """Formset to ensure that at least one form is filled in"""
+
     validate_min = True
-    default_error_messages = {
-        "too_few_forms": "A biological agent register entry is required."
-    }
+    default_error_messages = {"too_few_forms": "An entry is required."}
 
 
-class BiologicalAgentRegistryEntryFormSetInline(GenericStackedInline):
+class BiologicalAgentRegisterEntryInline(GenericStackedInline):
     model = BiologicalAgentRegisterEntry
-    formset = BiologicalAgentRegistryEntryFormSet
+    formset = CheckNumberInlineFormSet
     extra = 1
     min_num = 1
     max_num = 1
@@ -871,6 +877,8 @@ class BiologicalAgentRegistryEntryFormSetInline(GenericStackedInline):
         "toxic",
         "risk_group",
     ]
+    verbose_name = "Biological agent register"
+    verbose_name_plural = "Biological agent register"
 
     def get_fields(self, request, obj=None):
         """Get the fields from the parent model _bioagent_register_entry_fields if defined,
@@ -912,29 +920,40 @@ class BiologicalAgentRegistryEntryFormSetInline(GenericStackedInline):
         return getattr(obj, "_bioagent_register_entry_fields", self.fields)
 
 
-class BiologicalAgentRegistryEntryRelatedInlineAdminMixin(admin.TabularInline):
-    """Inline to view/add biological agent registry entry fields in a tabular format"""
+class ComplianceRelatedInlineAdminMixin(admin.TabularInline):
+    """Inline to view/add biological agent register entry fields in a tabular format"""
 
-    form = InlineFormForBiologicalAgentRegistryFields
-    formset = FormSetForBiologicalAgentRegistryFields
-    template = "admin/collection/tabular_inline_with_biological_agent_registry.html"
+    form = ComplianceInlineForm
+    formset = ComplianceFormset
+    template = "admin/collection/tabular_inline_compliance.html"
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        # Get the biological agent registry fields from the parent model
+        # Get fields to show from the models themselves
         self.biological_agent_fields = getattr(
             self.parent_model, "_bioagent_register_entry_fields", []
         )
+        self.gmo_fields = getattr(self.model, "_gmo_register_entry_fields", [])
 
     def get_biological_agent_fields(self):
-        """Get the biological agent registry fields from the parent model"""
+        """Get the biological agent register fields from the parent model"""
         return self.biological_agent_fields
+
+    def get_gmo_fields(self):
+        """Get the GMO register fields from the parent model"""
+        return self.gmo_fields
 
     def get_formset(self, request, obj=None, **kwargs):
         formset = super().get_formset(request, obj, **kwargs)
-        formset.registry_fields = tuple(self.get_biological_agent_fields())
 
+        # Set the biological agent register and GMO register fields for the formset
+        formset.biological_agent_register_fields = tuple(
+            self.get_biological_agent_fields()
+        )
+        formset.gmo_register_fields = tuple(self.get_gmo_fields())
+
+        # Set initial values for the biological agent register fields
         if "biological_agent_agent_category" in formset.form.base_fields:
             formset.form.base_fields[
                 "biological_agent_agent_category"
@@ -944,15 +963,45 @@ class BiologicalAgentRegistryEntryRelatedInlineAdminMixin(admin.TabularInline):
         if "biological_agent_infectious" in formset.form.base_fields:
             formset.form.base_fields["biological_agent_infectious"].initial = "-"
 
+        # Set autocomplete widgets for foreign key and many-to-many fields in the GMO register
+        for field_name in self.get_gmo_fields():
+            form_field_name = f"gmo_{field_name}"
+            if form_field_name not in formset.form.base_fields:
+                continue
+
+            model_field = GmoRegisterEntry._meta.get_field(field_name)
+            if model_field.many_to_many:
+                formset.form.base_fields[
+                    form_field_name
+                ].widget = AutocompleteSelectMultiple(
+                    model_field,
+                    self.admin_site,
+                )
+            elif model_field.is_relation:
+                formset.form.base_fields[form_field_name].widget = AutocompleteSelect(
+                    model_field,
+                    self.admin_site,
+                )
+            elif model_field.get_internal_type() == "DateField":
+                form_field = formset.form.base_fields[form_field_name]
+                form_field.widget = AdminDateWidget()
+                form_field.widget.is_required = form_field.required
+
         return formset
 
     def get_fieldsets(self, request, obj=None):
-        """Get the fieldsets for the inline, including the biological agent registry fields"""
+        """Get the fieldsets for the inline, including the biological agent register fields"""
 
         return (
             (
                 None,
                 {"fields": self.get_fields(request, obj)},
+            ),
+            (
+                "GMO register",
+                {
+                    "fields": tuple(f"gmo_{field}" for field in self.get_gmo_fields()),
+                },
             ),
             (
                 "Biological agent register",
@@ -964,3 +1013,74 @@ class BiologicalAgentRegistryEntryRelatedInlineAdminMixin(admin.TabularInline):
                 },
             ),
         )
+
+
+class GmoRegisterEntryInline(GenericStackedInline):
+    model = GmoRegisterEntry
+    formset = CheckNumberInlineFormSet
+    extra = 1
+    min_num = 1
+    max_num = 1
+    can_delete = False
+    template = "admin/inline_stacked_wo_title.html"
+    fields = [
+        "projects",
+        "risk_group",
+        "gentech_methods",
+        "zkbs_plasmid",
+        "zkbs_cell_line",
+        "ecoli_strains",
+        "sequence_features",
+        "organism_created_date",
+        "organism_destroyed_date",
+    ]
+
+    autocomplete_fields = [
+        "projects",
+        "gentech_methods",
+        "zkbs_cell_line",
+        "zkbs_plasmid",
+        "ecoli_strains",
+        "sequence_features",
+    ]
+    verbose_name = "GMO register"
+    verbose_name_plural = "GMO register"
+
+    def get_fields(self, request, obj=None):
+        """Get the fields from the parent model _gmo_register_entry_fields if defined,
+        otherwise use the default fields"""
+
+        parent = obj if obj is not None else self.parent_model
+        return getattr(parent, "_gmo_register_entry_fields", self.fields)
+
+    def get_formset(self, request, obj=..., **kwargs):
+        """For new objects, show the inline uncollapsed.
+        For existing objects, collapse the inline if no entry exists."""
+
+        self.classes = [] if obj is None else ["collapse"]
+
+        formset = super().get_formset(request, obj, **kwargs)
+
+        # if "agent_category" in formset.form.base_fields:
+        #     formset.form.base_fields["agent_category"].initial = getattr(
+        #         self.parent_model, "_gmo_register_entry_default_category", ""
+        #     )
+        # if "infectious" in formset.form.base_fields:
+        #     formset.form.base_fields["infectious"].initial = "-"
+
+        return formset
+
+    def get_readonly_fields(self, request, obj=None):
+        """Make fields read-only if user is not elevated or creator"""
+
+        if obj is None or (
+            request.user == obj.created_by
+            or request.user.is_elevated_user
+            or request.user.has_perm(
+                f"{obj._meta.app_label}.change_{obj._meta.model_name}",
+                obj,
+            )
+        ):
+            return []
+
+        return getattr(obj, "_gmo_register_entry_fields", self.fields)

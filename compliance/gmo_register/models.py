@@ -1,10 +1,23 @@
 from django.conf import settings
+from django.contrib.contenttypes.fields import GenericForeignKey
+from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
 from django.db import models
 from django.db.models import Q
 from django.urls import reverse
 from django.utils.html import format_html, mark_safe
+from import_export.fields import Field
 from import_export.fields import Field as ImportExportField
+from simple_history.models import HistoricalRecords
+
+from common.actions import export_action_tsv, export_action_xlsx
+from common.filters import ContentTypeFilter
+
+from .actions import formz_as_html
+from .filters import (
+    OrganismDestroyedDateFilter,
+    OrganismEffectiveCreatedDateFilter,
+)
 
 AUTH_USER_MODEL = getattr(settings, "AUTH_USER_MODEL", "auth.User")
 
@@ -514,6 +527,14 @@ class SequenceFeature(models.Model):
     donor_species_names_formatted.use_api = True
     donor_species_names_formatted.field_type = models.CharField
 
+    def donor_species_display_names(self):
+        species_names = [s.display_name for s in self.donor_organism.all()]
+        try:
+            species_names.remove("none")
+        except Exception:
+            pass
+        return ", ".join(species_names)
+
     def donor_species_risk_groups(self):
         species_risk_groups = []
         for species in self.donor_organism.all():
@@ -618,3 +639,351 @@ class Header(models.Model):
 
     def __str__(self):
         return str(self.operator)
+
+
+def export_formz_tsv(modeladmin, request, queryset):
+    """Export selected objects as TSV"""
+    return export_action_tsv(modeladmin, request, queryset)
+
+
+export_formz_tsv.short_description = "Formblatt Z to TSV"
+
+
+def export_formz_xlsx(modeladmin, request, queryset):
+    """Export selected objects as XLSX"""
+    return export_action_xlsx(modeladmin, request, queryset)
+
+
+export_formz_xlsx.short_description = "Formblatt Z to XLSX"
+
+
+class GmoRegisterEntry(models.Model):
+    content_type = models.ForeignKey(
+        "contenttypes.ContentType", on_delete=models.PROTECT
+    )
+    object_id = models.PositiveIntegerField()
+    content_object = GenericForeignKey()
+
+    projects = models.ManyToManyField(
+        "compliance.Project",
+        verbose_name="projects",
+        related_name="gmo_register_entries",
+        blank=False,
+    )
+    risk_group = models.PositiveSmallIntegerField(
+        "risk group", choices=((1, 1), (2, 2)), blank=False, null=True
+    )
+    gentech_methods = models.ManyToManyField(
+        "compliance.GenTechMethod",
+        verbose_name="genTech methods",
+        help_text="The genetic method(s) used to create this record",
+        related_name="gmo_register_entries",
+        blank=True,
+    )
+    zkbs_plasmid = models.ForeignKey(
+        "compliance.ZkbsPlasmid",
+        verbose_name="ZKBS database plasmid",
+        on_delete=models.PROTECT,
+        blank=False,
+        null=True,
+        help_text="The backbone of the plasmid, from the ZKBS database. If not applicable, "
+        'choose none. <a href="/compliance/zkbsplasmid/" target="_blank">View all</a>',
+    )
+    zkbs_cell_line = models.ForeignKey(
+        "compliance.ZkbsCellLine",
+        verbose_name="ZKBS database cell line",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=False,
+        help_text='If not applicable, choose none. <a href="/compliance/zkbscellline/" '
+        'target="_blank">View all</a>',
+    )
+    ecoli_strains = models.ManyToManyField(
+        "collection.EColiStrain",
+        verbose_name="e. coli strains",
+        related_name="gmo_register_entries",
+        blank=False,
+    )
+    sequence_features = models.ManyToManyField(
+        "compliance.SequenceFeature",
+        verbose_name="sequence features",
+        help_text="Use for features not present in the chosen plasmid(s), if any. "
+        "Searching against the aliases of a feature is case-sensitive. "
+        '<a href="/compliance/sequencefeature/" target="_blank">View all/Change</a>',
+        related_name="gmo_register_entries",
+        blank=True,
+    )
+    organism_created_date = models.DateField("organism created", blank=True, null=True)
+    organism_destroyed_date = models.DateField(
+        "organism destroyed", blank=True, null=True
+    )
+
+    # History fields
+    history_projects = ArrayField(
+        models.PositiveIntegerField(),
+        verbose_name="compliance projects",
+        blank=True,
+        null=True,
+        default=list,
+    )
+    history_gentech_methods = ArrayField(
+        models.PositiveIntegerField(),
+        verbose_name="genTech methods",
+        blank=True,
+        null=True,
+        default=list,
+    )
+    history_ecoli_strains = ArrayField(
+        models.PositiveIntegerField(),
+        verbose_name="e. coli strains",
+        blank=True,
+        null=True,
+        default=list,
+    )
+    history_sequence_features = ArrayField(
+        models.PositiveIntegerField(),
+        verbose_name="sequence features",
+        blank=True,
+        null=True,
+        default=list,
+    )
+
+    # To keep track of record creation/change history
+    created_date_time = models.DateTimeField("created", auto_now_add=True, null=True)
+    last_changed_date_time = models.DateTimeField(
+        "last changed", auto_now=True, null=True
+    )
+
+    history = HistoricalRecords()
+
+    class Meta:
+        verbose_name = "GMO register entry"
+        verbose_name_plural = "GMO register entries"
+        ordering = ["-created_date_time"]
+        indexes = [
+            models.Index(fields=["content_type", "object_id"]),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["content_type", "object_id"],
+                name="unique_gmo_register_entries_per_object",
+            )
+        ]
+
+    # Static properties
+    _show_in_frontend = False
+    _backup = True
+    _representation_field = "__str__"
+    _list_display_links = ["formz_link_formatted"]
+    _search_fields = ["id"]
+    _list_display_frozen = []
+    _list_display = _list_display_frozen + [
+        "content_object_formatted_link",
+        "parent_species_formatted",
+        "projects_formatted",
+        "risk_group_formatted",
+        "organism_effective_created_date_formatted",
+        "organism_destroyed_date_formatted",
+        "approval_formatted",
+        "formz_link_formatted",
+    ]
+    _obj_specific_fields = []
+    _obj_unmodifiable_fields = [
+        "created_date_time",
+        "last_changed_date_time",
+    ]
+    _add_view_fieldsets = [
+        "content_type",
+        "object_id",
+    ] + _obj_specific_fields
+    _history_view_ignore_fields = []
+    _readonly_fields = _obj_specific_fields + _obj_unmodifiable_fields
+    _change_view_fieldsets = _obj_specific_fields + _obj_unmodifiable_fields
+    _list_filter = [
+        ContentTypeFilter,
+        "projects",
+        "risk_group",
+        OrganismEffectiveCreatedDateFilter,
+        OrganismDestroyedDateFilter,
+    ]
+    _actions = [export_formz_xlsx, export_formz_tsv, formz_as_html]
+    _export_field_names = [
+        "content_object_custom_field",
+        "risk_group_custom_field",
+        "created_custom_field",
+        "destroyed_custom_field",
+        "parent_species_custom_field",
+        "parent_species_risk_group_custom_field",
+        "vectors_custom_field",
+        "nucleic_acid_custom_field",
+        "projects_custom_field",
+    ]
+    _export_custom_fields = {
+        "fields": {
+            "content_object_custom_field": Field(column_name="GVO-Bezeichnung"),
+            "risk_group_custom_field": Field(column_name="GVO-RG"),
+            "created_custom_field": Field(column_name="Erzeugt"),
+            "destroyed_custom_field": Field(column_name="Entsorgt"),
+            "parent_species_custom_field": Field(column_name="Empfängerorganismus"),
+            "parent_species_risk_group_custom_field": Field(
+                column_name="Empfängerorganismus RG"
+            ),
+            "vectors_custom_field": Field(column_name="Vektor/en"),
+            "nucleic_acid_custom_field": Field(
+                column_name="Nukleinsäure (Spender, RG, Reinheitsgrad)"
+            ),
+            "projects_custom_field": Field(column_name="Projekt/e"),
+        },
+        "dehydrate_methods": {
+            "content_object_custom_field": lambda obj: (
+                obj.content_object_formatted_text()
+            ),
+            "risk_group_custom_field": lambda obj: obj.risk_group,
+            "created_custom_field": lambda obj: (
+                obj.organism_effective_created_date_formatted()
+            ),
+            "destroyed_custom_field": lambda obj: obj.organism_destroyed_date,
+            "parent_species_custom_field": lambda obj: (
+                getattr(obj, "parent_species", "") or ""
+            ).strip(),
+            "parent_species_risk_group_custom_field": lambda obj: getattr(
+                getattr(obj.content_object, "gmo_register_species", None),
+                "risk_group",
+                "",
+            ),
+            "vectors_custom_field": lambda obj: ", ".join(
+                [str(p.id) for p in obj.content_object.all_instock_plasmids]
+            ),
+            "nucleic_acid_custom_field": lambda obj: ", ".join(
+                [
+                    f"{f.name} ({s if (s := f.donor_species_display_names()) else 'Artifiziell'}, "
+                    f"{getattr(f.nuc_acid_risk, 'german_name', '')}, "
+                    f"{getattr(f.nuc_acid_purity, 'german_name', '')})"
+                    for f in obj.content_object.gmo_register_sequence_features.filter(
+                        common_feature=False
+                    )
+                ]
+            ),
+            "projects_custom_field": lambda obj: ", ".join(
+                [p.title for p in obj.projects.all()]
+            ),
+        },
+    }
+
+    _history_array_fields = {
+        "history_projects": "compliance.Project",
+        "history_gentech_methods": "compliance.GenTechMethod",
+        "history_ecoli_strains": "collection.EColiStrain",
+        "history_sequence_features": "compliance.SequenceFeature",
+    }
+
+    def save(
+        self, force_insert=False, force_update=False, using=None, update_fields=None
+    ):
+        if not self.organism_destroyed_date and hasattr(
+            self.content_object, "get_gmo_register_destroyed_date"
+        ):
+            destroyed_date = self.content_object.get_gmo_register_destroyed_date(
+                self.organism_created_date
+            )
+            if destroyed_date:
+                self.organism_destroyed_date = destroyed_date
+
+        super().save(force_insert, force_update, using, update_fields)
+
+    def pretty_name(self):
+        if self.content_object is None:
+            return ""
+        return f"{type(self.content_object).__name__} | {self.content_object}"
+
+    def content_object_formatted_text(self):
+        return getattr(
+            self.content_object,
+            "name_for_compliance_text",
+            lambda: self.content_object,
+        )
+
+    content_object_formatted_text.short_description = "GMO"
+    content_object_formatted_text.field_type = "CharField"
+
+    def content_object_formatted_link(self):
+        return getattr(
+            self.content_object,
+            "name_for_compliance_link",
+            lambda: self.content_object,
+        )
+
+    content_object_formatted_link.short_description = "GMO"
+    content_object_formatted_link.field_type = "ForeignKey"
+
+    def projects_formatted(self):
+        return mark_safe(
+            ", ".join([f"{p.short_title_english}" for p in self.projects.all()])
+        )
+
+    projects_formatted.short_description = "Projects"
+    projects_formatted.field_type = "ManyToManyField"
+
+    def organism_effective_created_date_formatted(self):
+        return (
+            self.organism_created_date
+            if self.organism_created_date
+            else self.created_date_time.date()
+        )
+
+    organism_effective_created_date_formatted.short_description = "Created"
+    organism_effective_created_date_formatted.field_type = "DateField"
+
+    def organism_destroyed_date_formatted(self):
+        return self.organism_destroyed_date
+
+    organism_destroyed_date_formatted.short_description = "Destroyed"
+    organism_destroyed_date_formatted.field_type = "DateField"
+
+    def risk_group_formatted(self):
+        return self.risk_group
+
+    risk_group_formatted.short_description = "RG"
+    risk_group_formatted.field_type = "PositiveSmallIntegerField"
+
+    def formz_link_formatted(self):
+        return format_html(
+            '<a href="{}"><nobr>FB-Z</nobr></a>',
+            reverse(
+                "admin:compliance_gmoregisterentry_formblattz",
+                args=[self.pk],
+            ),
+        )
+
+    formz_link_formatted.short_description = ""
+    formz_link_formatted.field_type = "CharField"
+
+    def get_effective_zkbs_cell_line(self):
+        # If the ZKBS cell line is explicitly set, return it
+        if self.zkbs_cell_line_id:
+            return self.zkbs_cell_line
+
+        # Otherwise, try to find the ZKBS cell line from the content object
+        content_object = self.content_object
+        if content_object is None:
+            return None
+
+        # Try to get the parent collection object or helper cell line from the content object
+        parent = getattr(content_object, "parent_collection_object", None)
+        if parent is None:
+            parent = getattr(content_object, "helper_cellline", None)
+        if parent is None:
+            return None
+
+        entry = parent.gmo_register_entry.select_related("zkbs_cell_line").first()
+        return entry.zkbs_cell_line if entry else None
+
+    def __str__(self):
+        return f"GmoReg Entry {self.pk}"
+
+    def approval_formatted(self):
+        return self.content_object.approval_formatted()
+
+    approval_formatted.short_description = "Approved"
+    approval_formatted.boolean = True
+    approval_formatted.field_type = "BooleanField"

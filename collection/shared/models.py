@@ -35,6 +35,7 @@ FILE_SIZE_LIMIT_MB = getattr(settings, "FILE_SIZE_LIMIT_MB", 2)
 OVE_URL = getattr(settings, "OVE_URL", "")
 MEDIA_URL = settings.MEDIA_URL
 AUTH_USER_MODEL = getattr(settings, "AUTH_USER_MODEL", "auth.User")
+from .utilities import get_gmo_register_sequence_features
 
 
 class ApprovalFieldsMixin(models.Model):
@@ -236,6 +237,13 @@ class FormZFieldsMixin(models.Model):
         default=list,
     )
 
+    gmo_register_entry = GenericRelation(
+        "compliance.GmoRegisterEntry",
+        verbose_name="gmo register entry",
+        related_query_name="%(class)s",
+        blank=True,
+    )
+
     # Static properties
     _show_formz = True
     _actions = [formz_as_html]
@@ -245,9 +253,16 @@ class FormZFieldsMixin(models.Model):
         "toxic",
         "risk_group",
     ]
+    _gmo_register_entry_fields = [
+        "projects",
+        "risk_group",
+        "sequence_features",
+        "organism_created_date",
+        "organism_destroyed_date",
+    ]
 
     @property
-    def formz_species(self):
+    def gmo_register_species(self):
         species = None
         if storage := getattr(self, "get_model_storage", lambda: None)():
             species = storage.species
@@ -255,44 +270,82 @@ class FormZFieldsMixin(models.Model):
         return species
 
     @property
-    def formz_locations(self):
-        return getattr(self, "locations", []) or getattr(
-            self.__class__, "get_model_locations", []
+    def gmo_register_locations(self):
+        location_items = list(self.locations.select_related("location__name"))
+        if location_items:
+            return [item.compliance_label for item in location_items]
+
+        return list(
+            self.__class__.get_model_locations()
+            .values_list("name__name", flat=True)
+            .distinct()
         )
 
     @property
-    def formz_s2(self):
-        return getattr(self, "s2_work", False) or self.formz_risk_group == 2
+    def gmo_register_s2(self):
+        return getattr(self, "s2_work", False) or self.compliance_risk_group == 2
 
     @property
-    def formz_s2_plasmids(self):
+    def gmo_register_s2_plasmids(self):
         return None
 
     @property
-    def formz_transfected(self):
+    def gmo_register_transfected(self):
         return False
 
     @property
-    def formz_virus_packaging_cell_line(self):
+    def gmo_register_virus_packaging_cell_line(self):
         return None
 
     @property
-    def formz_genotype(self):
+    def gmo_register_genotype(self):
         return getattr(self, "genotype", None)
+
+    @property
+    def gmo_register_background(self):
+        return getattr(self, "background", None)
+
+    @property
+    def gmo_register_risk_group(self):
+        entry = self.gmo_register_entry.first()
+        return entry.risk_group if entry else None
+
+    @property
+    def gmo_register_objects(self):
+        """Objects whose sequence features belong to this GMO register entry."""
+
+        return [self]
+
+    @property
+    def gmo_register_sequence_features(self):
+        return get_gmo_register_sequence_features(self.gmo_register_objects)
 
     @property
     def show_formz(self):
         return self._show_formz
 
-    def get_name_for_bioagent_registry_link(self):
-        """Return the pretty name of the object for the bioagent registry"""
+    @property
+    def name_for_compliance_link(self):
+        """Return the pretty name of the object for compliance"""
+        return format_html(
+            '{} [<a class="magnific-popup-iframe-{}" href="{}">{}</a>]',
+            capfirst(self._meta.verbose_name),
+            self._meta.model_name,
+            get_obj_admin_change_url(self),
+            self,
+        )
 
-        return f'{capfirst(self._meta.verbose_name)} [<a href="{get_obj_admin_change_url(self)}">{self}</a>]'
-
-    def get_name_for_bioagent_registry_text(self):
-        """Return the pretty name of the object for the bioagent registry"""
+    @property
+    def name_for_compliance_text(self):
+        """Return the pretty name of the object for compliance"""
 
         return f"{capfirst(self._meta.verbose_name)} [{self}]"
+
+
+class GmoRegisterMixin:
+    @property
+    def gmo_register_sequence_features(self):
+        return get_gmo_register_sequence_features(self.gmo_register_objects)
 
 
 class InfoSheetMaxSizeMixin:
@@ -525,24 +578,6 @@ class CommonCollectionModelPropertiesMixin:
         return []
 
     @property
-    def all_sequence_features(self):
-        """Returns all features in stocked organism"""
-
-        return self.sequence_features.order_by("name")
-
-    @property
-    def all_uncommon_sequence_features(self):
-        """Returns all uncommon features in stocked organism"""
-
-        return self.all_sequence_features.filter(common_feature=False)
-
-    @property
-    def all_common_sequence_features(self):
-        """Returns all common features in stocked organism"""
-
-        return self.all_sequence_features.filter(common_feature=True)
-
-    @property
     def url_admin(self):
         """Returns the url to the admin change page for this record"""
 
@@ -705,20 +740,41 @@ class BaseCollectionModel(
 
 
 class GetNameBioagentRegisterRelatedMixin:
-    """Mixin for models that have a parent and child object, to get a name for the bioagent registry"""
+    """Mixin for models that have a parent and child object, to get a name for compliance"""
 
-    def get_name_for_bioagent_registry_link(self):
-        """Return the pretty name of the object for the bioagent registry"""
-
-        return (
-            f'{capfirst(self._parent_obj._meta.verbose_name)} [<a href="{get_obj_admin_change_url(self._parent_obj)}">{self._parent_obj}</a>] + '
-            + f'{capfirst(self._child_obj._meta.verbose_name)} [<a href="{get_obj_admin_change_url(self._child_obj)}">{self._child_obj}</a>]'
+    @property
+    def name_for_compliance_link(self):
+        return format_html(
+            '{} [<a class="magnific-popup-iframe-{}" href="{}">{}</a>] + {} [<a class="magnific-popup-iframe-{}" href="{}">{}</a>]',
+            capfirst(self.parent_collection_object._meta.verbose_name),
+            self.parent_collection_object._meta.model_name,
+            get_obj_admin_change_url(self.parent_collection_object),
+            self.parent_collection_object,
+            capfirst(self.child_collection_object._meta.verbose_name),
+            self.child_collection_object._meta.model_name,
+            get_obj_admin_change_url(self.child_collection_object),
+            self.child_collection_object,
         )
 
-    def get_name_for_bioagent_registry_text(self):
-        """Return the pretty name of the object for the bioagent registry"""
+    @property
+    def name_for_compliance_text(self):
+        """Return the pretty name of the object for compliance"""
 
         return (
-            f"{capfirst(self._parent_obj._meta.verbose_name)} [{self._parent_obj}] + "
-            + f"{capfirst(self._child_obj._meta.verbose_name)} [{self._child_obj}]"
+            f"{capfirst(self.parent_collection_object._meta.verbose_name)} [{self.parent_collection_object}] + "
+            + f"{capfirst(self.child_collection_object._meta.verbose_name)} [{self.child_collection_object}]"
         )
+
+    def approval_formatted(self):
+        """Shows whether record has been approved or not"""
+
+        parent = getattr(self, "parent_collection_object", None)
+
+        if parent is None:
+            return None
+
+        return parent.approval_formatted()
+
+    approval_formatted.short_description = "Approval"
+    approval_formatted.boolean = True
+    approval_formatted.field_type = "BooleanField"

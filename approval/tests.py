@@ -1,12 +1,20 @@
+from django.conf import settings
+from django.contrib.admin.sites import AdminSite
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.contrib.contenttypes.models import ContentType
+from django.contrib.messages.storage.fallback import FallbackStorage
+from django.test import RequestFactory
 from django.utils import timezone
 from django_tenants.test.cases import FastTenantTestCase
 
 from collection.antibody.models import Antibody
 from collection.oligo.models import Oligo
 from collection.plasmid.models import Plasmid
+from compliance.models import GmoRegisterEntry, Project
 
+from .actions import approve_records
+from .admin import ApprovalAdmin
 from .models import Approval
 
 User = get_user_model()
@@ -339,3 +347,92 @@ class ApprovalEdgeCasesTest(FastTenantTestCase):
 
         with self.assertRaises(ProtectedError):
             self.user.delete()
+
+
+class ApprovalAdminComplianceTest(FastTenantTestCase):
+    def setUp(self):
+        super().setUp()
+        self.user = User.objects.create_user(
+            email="manager@example.com", password="password"
+        )
+        self.other_leader = User.objects.create_user(
+            email="other-leader@example.com", password="password"
+        )
+        approval_group = Group.objects.create(name=settings.APPROVAL_MANAGER_GROUP)
+        self.user.groups.add(approval_group)
+
+        self.plasmid = _make_plasmid(self.user)
+        self.approval = _make_approval(self.user, self.plasmid)
+        self.project = Project.objects.create(
+            title="Test project",
+            short_title="Test project",
+            short_title_english="Test project",
+            safety_level=1,
+        )
+        self.entry = GmoRegisterEntry.objects.create(content_object=self.plasmid)
+        self.entry.projects.add(self.project)
+        self.project.project_leader.add(self.user)
+
+        self.admin = ApprovalAdmin(Approval, AdminSite())
+        self.request = RequestFactory().get("/admin/approval/approval/")
+        self.request.user = self.user
+
+    def test_approval_manager_sees_entry_for_led_project(self):
+        queryset = self.admin.get_queryset(self.request)
+
+        self.assertQuerySetEqual(queryset, [self.approval])
+
+    def test_approval_manager_does_not_see_entry_for_other_leader(self):
+        self.project.project_leader.set([self.other_leader])
+        direct_project = Project.objects.create(
+            title="Direct project",
+            short_title="Direct project",
+            short_title_english="Direct project",
+            safety_level=1,
+        )
+        direct_project.project_leader.add(self.user)
+        self.plasmid.compliance_projects.add(direct_project)
+
+        queryset = self.admin.get_queryset(self.request)
+
+        self.assertFalse(queryset.exists())
+
+    def test_approval_manager_does_not_see_object_without_entry(self):
+        self.entry.delete()
+
+        queryset = self.admin.get_queryset(self.request)
+
+        self.assertFalse(queryset.exists())
+
+    def test_approve_records_uses_gmo_entry_projects(self):
+        request = RequestFactory().post("/admin/approval/approval/")
+        request.user = self.user
+        request.session = {}
+        request._messages = FallbackStorage(request)
+
+        approve_records(
+            self.admin,
+            request,
+            Approval.objects.filter(pk=self.approval.pk),
+        )
+
+        self.plasmid.refresh_from_db()
+        self.assertTrue(self.plasmid.created_approval_by_pi)
+        self.assertFalse(Approval.objects.filter(pk=self.approval.pk).exists())
+
+    def test_approve_records_rejects_project_leader_without_entry_project(self):
+        self.project.project_leader.set([self.other_leader])
+        request = RequestFactory().post("/admin/approval/approval/")
+        request.user = self.user
+        request.session = {}
+        request._messages = FallbackStorage(request)
+
+        approve_records(
+            self.admin,
+            request,
+            Approval.objects.filter(pk=self.approval.pk),
+        )
+
+        self.plasmid.refresh_from_db()
+        self.assertFalse(self.plasmid.created_approval_by_pi)
+        self.assertTrue(Approval.objects.filter(pk=self.approval.pk).exists())

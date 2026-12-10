@@ -1,8 +1,9 @@
 from collection.shared.admin import (
     AddLocationInline,
-    BiologicalAgentRegistryEntryFormSetInline,
+    BiologicalAgentRegisterEntryInline,
     CollectionUserProtectionAdmin,
     CustomGuardedModelAdmin,
+    GmoRegisterEntryInline,
     LocationInline,
     SortAutocompleteResultsId,
 )
@@ -43,7 +44,8 @@ class VirusMammalianAdmin(
     form = VirusMammalianForm
     djangoql_schema = VirusMammalianQLSchema
     inlines = [
-        BiologicalAgentRegistryEntryFormSetInline,
+        GmoRegisterEntryInline,
+        BiologicalAgentRegisterEntryInline,
         LocationInline,
         AddLocationInline,
         VirusMammalianDocInline,
@@ -58,7 +60,8 @@ class VirusInsectAdmin(
     form = VirusInsectForm
     djangoql_schema = VirusInsectQLSchema
     inlines = [
-        BiologicalAgentRegistryEntryFormSetInline,
+        GmoRegisterEntryInline,
+        BiologicalAgentRegisterEntryInline,
         LocationInline,
         AddLocationInline,
         VirusInsectDocInline,

@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8">
+    <title>Formblatt Z: {{ content_object.name_for_compliance_text }}</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+      }
+
+      table {
+        border-collapse: collapse;
+      }
+
+      th,
+      td {
+        border: 1px solid;
+        padding: 4px 6px;
+        vertical-align: top;
+      }
+
+      th,
+      .column-subheader {
+        font-weight: bold;
+      }
+
+      thead th,
+      .column-subheader {
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="gmo-register-header-info">
+      {% if compliance_header %}
+        <h2>Betreiber</h2>
+        <table class="gmo-register-details-table gmo-register-main-table">
+          <tbody>
+            <tr>
+              <th scope="row">Bezeichnung</th>
+              <td>{{ compliance_header.operator }}</td>
+            </tr>
+            <tr>
+              <th scope="row">Anschrift</th>
+              <td>{{ compliance_header.address }}</td>
+            </tr>
+            <tr>
+              <th scope="row">Beauftragter für Biologische Sicherheit</th>
+              <td>{{ compliance_header.name_biosafety_officer }}</td>
+            </tr>
+            <tr>
+              <th scope="row">S1 Genehmigung</th>
+              <td>
+                {{ compliance_header.s1_approval_file_num }};
+                erteilt am {{ compliance_header.s1_approval_date|date:"d.m.Y" }}
+              </td>
+            </tr>
+            {% if gmo_register_entry.gmo_register_s2 %}
+              <tr>
+                <th scope="row">S2 Genehmigung</th>
+                <td>
+                  {{ compliance_header.s2_approval_file_num }};
+                  erteilt am {{ compliance_header.s2_approval_date|date:"d.m.Y" }}
+                </td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      {% else %}
+        <h2>Kein Betreiber</h2>
+      {% endif %}
+    </div>
+
+    <div id="gmo-register-organism-details">
+      <h2>Details zum Organismus</h2>
+
+      <table class="gmo-register-details-table gmo-register-organism-details-table gmo-register-main-table">
+        <tbody>
+          <tr>
+            <th scope="row">Bezeichnung</th>
+            <td>{{ content_object.name_for_compliance_link|striptags }}{% if content_object.supplier %} ({{ content_object.supplier }}){% endif %}</td>
+          </tr>
+          <tr>
+            <th scope="row">Risikogruppe</th>
+            <td>{{ gmo_register_entry.risk_group }}</td>
+          </tr>
+          <tr>
+            <th scope="row">Empfängerorganismus</th>
+            <td>
+              {% if gmo_register_entry.ecoli_strains.exists %}
+                {{ content_object.gmo_register_species.name_formatted }}:
+                {% for ecoli in gmo_register_entry.ecoli_strains.all %}
+                  <div class="left-indent">• {{ ecoli.name }} - Hintergrund {{ ecoli.background }}, Risikogruppe {{ ecoli.gmo_register_risk_group }}
+                  </div>
+                {% endfor %}
+              {% else %}
+                {{ content_object.gmo_register_species.name_formatted }}
+                (Risikogruppe: {{ content_object.gmo_register_species.risk_group }}{% if content_object.gmo_register_species.virus_helper %}, {{ content_object.gmo_register_species.virus_helper.name_for_compliance_link|striptags }}{% endif %})
+              {% endif %}
+            </td>
+          </tr>
+
+          {% if content_object.gmo_register_background %}
+            <tr>
+              <th scope="row">Hintergrund</th>
+              <td>{{ content_object.gmo_register_background }}</td>
+            </tr>
+          {% endif %}
+
+          {% if content_object.gmo_register_genotype %}
+            <tr>
+              <th scope="row">Genotyp</th>
+              <td>{{ content_object.gmo_register_genotype }}</td>
+            </tr>
+          {% endif %}
+
+          <tr>
+            <th scope="row">Projekt/e</th>
+            <td>
+              {% if gmo_register_entry.projects.all|length == 1 %}
+                {{ gmo_register_entry.projects.all.0.title }}
+              {% else %}
+                {% for project in gmo_register_entry.projects.all %}
+                  <div>• {{ project.title }}
+                    {% if project.genetic_work_classification %}
+                      - Einstufung der gentechnischen S2-Arbeiten: {{ project.genetic_work_classification }}
+                    {% endif %}
+                    {% if project.parent_project %}
+                      (Hauptprojekt:
+                      {{ project.parent_project.title }})
+                      {% if project.parent_project.genetic_work_classification %}
+                        - Einstufung der gentechnischen S2-Arbeiten: {{ project.parent_project.genetic_work_classification }}
+                      {% endif %}
+                    {% endif %}
+                  </div>
+                {% endfor %}
+              {% endif %}
+            </td>
+          </tr>
+
+          <tr>
+            <th scope="row">Gentechnische Arbeitsmethod/en</th>
+            <td>
+              {% if gmo_register_entry.gentech_methods.exists %}
+                {% for method in gmo_register_entry.gentech_methods.all %}
+                  {{ method.german_name|capfirst }}{% if not forloop.last %}, {% endif %}
+                {% endfor %}
+              {% else %}
+                Keine
+              {% endif %}
+            </td>
+          </tr>
+
+          {% if gmo_register_entry.zkbs_plasmid %}
+            <tr>
+              <th scope="row">ZKBS Datenbank Plasmide</th>
+              {% if gmo_register_entry.zkbs_plasmid.name != 'none' %}
+                <td>{{ gmo_register_entry.zkbs_plasmid }}</td>
+              {% else %}
+                <td>Keins</td>
+              {% endif %}
+            </tr>
+          {% endif %}
+
+          {% if gmo_register_entry.effective_zkbs_cell_line %}
+            <tr>
+              <th scope="row">ZKBS Datenbank Zelllinien</th>
+              {% if gmo_register_entry.effective_zkbs_cell_line.name != 'none' %}
+                <td>{{ gmo_register_entry.effective_zkbs_cell_line }}</td>
+              {% else %}
+                <td>Keine</td>
+              {% endif %}
+            </tr>
+          {% endif %}
+
+          <tr>
+            <th scope="row">Erzeugt</th>
+            <td>{{ gmo_register_entry.organism_effective_created_date_formatted|date:"d.m.Y" }}</td>
+          </tr>
+          <tr>
+            <th scope="row">Entsorgt</th>
+            <td>
+              {% if gmo_register_entry.organism_destroyed_date %}
+                {{ gmo_register_entry.organism_destroyed_date|date:"d.m.Y" }}
+              {% else %}
+                Nein
+              {% endif %}
+            </td>
+          </tr>
+
+          <tr>
+            <th scope="row">Bestätigt durch Projektleiter</th>
+            <td>
+              {% if content_object.created_approval_by_pi and content_object.last_changed_approval_by_pi is None or content_object.last_changed_approval_by_pi and content_object.created_approval_by_pi %}
+                {{ content_object.approval_by_pi_date_time|date:"d.m.Y, H:i:s" }} ({{ content_object.approval_user.first_name }} {{ content_object.approval_user.last_name }})
+              {% else %}
+                Nein
+              {% endif %}
+            </td>
+          </tr>
+
+          <tr>
+            <th scope="row">Lagerort</th>
+            <td>
+              {% if content_object.gmo_register_locations %}
+                {% if content_object.gmo_register_locations|length == 1 %}
+                  {{ content_object.gmo_register_locations.0 }}
+                {% else %}
+                  {% for location in content_object.gmo_register_locations %}
+                    <div>• {{ location }}</div>
+                  {% endfor %}
+                {% endif %}
+              {% else %}
+                Keiner
+              {% endif %}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      {% if content_object.all_instock_plasmids %}
+        <div id="instock-plasmids">
+          <h3>Plasmid/e, die zur Erschaffung des Organismus genutzt wurden</h3>
+          <table class="gmo-register-details-table gmo-register-main-table">
+            <thead class="gmo-register-table-header">
+              <tr>
+                <th scope="col">Plasmid</th>
+                <th scope="col">ZKBS Plasmid</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for plasmid in content_object.all_instock_plasmids %}
+                <tr>
+                  <td>Plasmid [{{ plasmid }}]</td>
+                  <td>
+                    {% if plasmid.vector_zkbs and plasmid.vector_zkbs.name != 'none' %}
+                      {{ plasmid.vector_zkbs.name }}
+                    {% else %}
+                      Keine
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+
+      {% if content_object.all_instock_viruses.exists %}
+        <div id="instock-viruses">
+          <h3>Virus/Viren, die zur Erschaffung des Organismus genutzt wurden</h3>
+          <table class="gmo-register-details-table gmo-register-main-table">
+            <thead class="gmo-register-table-header">
+              <tr>
+                <th scope="col">Virus</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for virus in content_object.all_instock_viruses.all %}
+                <tr>
+                  <td>
+                    Virus [{{ virus }}]
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+
+      {% if content_object.integrated_dna_oligos.exists %}
+        <div id="instock-oligos">
+          <h3>Synthetisches/e DNA-Fragment/e, die zur Erschaffung des Organismus genutzt wurden</h3>
+          <table class="gmo-register-details-table gmo-register-main-table">
+            <thead class="gmo-register-table-header">
+              <tr>
+                <th scope="col">Oligo</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for oligo in content_object.integrated_dna_oligos.all %}
+                <tr>
+                  <td>
+                    Oligo [{{ oligo }}]
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+
+      <div id="gmo-register-organism-sequence-features">
+        <h3>Bezeichnung und für die Sicherheitsbeurteilung bedeutsame Merkmale des GVO</h3>
+        <table class="gmo-register-details-table gmo-register-main-table">
+          <thead class="gmo-register-table-header">
+            <tr>
+              <th colspan="1" scope="col" rowspan="2" class="column-name gmo-register-tableverticalborder">Bezeichnung</th>
+              <th colspan="2" scope="col" class="column-donor_organism gmo-register-tableverticalborder">Spenderorganismus</th>
+              <th colspan="3" scope="col" class="column-nuc_acid">Nukleinsäure</th>
+            </tr>
+            <tr>
+              <th scope="col" class="column-donor_organism_name">Bezeichnung</th>
+              <th scope="col" class="column-donor_organism_risk gmo-register-tableverticalborder">Risikogruppe</th>
+              <th scope="col" class="column-nuc_acid_purity">Reinheitsgrad</th>
+              <th scope="col" class="column-nuc_acid_risk">Gefährdungspotential</th>
+              <th scope="col" class="column-description">Beschreibung</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr class="row">
+              <td class="column-subheader gmo-register-table-subheader" colspan="6">Spezifische Merkmale</td>
+            </tr>
+            {% if content_object.gmo_register_sequence_features_uncommon.exists %}
+              {% for feat in content_object.gmo_register_sequence_features_uncommon %}
+                <tr class="row">
+                  <td class="field-name gmo-register-tableverticalborder">{{ feat.name }}</td>
+                  <td class="field-donor_organism">{% if feat.donor_species_names_formatted %}{{ feat.donor_species_names_formatted }}{% else %}Artifiziell{% endif %}</td>
+                  <td class="field-donor_organism_risk gmo-register-tableverticalborder">{% if feat.donor_species_risk_groups %}{{ feat.donor_species_risk_groups }}{% else %}Keine{% endif %}</td>
+                  <td class="field-nuc_acid_purity">{{ feat.nuc_acid_purity.german_name }}</td>
+                  <td class="field-nuc_acid_risk">{{ feat.nuc_acid_risk.german_name }}</td>
+                  <td class="field-description">{{ feat.description }}</td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr class="row">
+                <td colspan="6" class="field">Keine</td>
+              </tr>
+            {% endif %}
+          </tbody>
+
+          <tbody>
+            <tr class="row">
+              <td class="column-subheader gmo-register-table-subheader" colspan="6">Andere Merkmale, nicht relevant für die Sicherheitsbeurteilung</td>
+            </tr>
+            {% if content_object.gmo_register_sequence_features_common.exists %}
+              {% for feat in content_object.gmo_register_sequence_features_common %}
+                <tr class="row">
+                  <td class="field-name gmo-register-tableverticalborder">{{ feat.name }}</td>
+                  <td class="field-donor_organism">{% if feat.donor_species_names_formatted %}{{ feat.donor_species_names_formatted }}{% else %}Artifiziell{% endif %}</td>
+                  <td class="field-donor_organism_risk gmo-register-tableverticalborder">{% if feat.donor_species_risk_groups %}{{ feat.donor_species_risk_groups }}{% else %}Keine{% endif %}</td>
+                  <td class="field-nuc_acid_purity">{{ feat.nuc_acid_purity.german_name }}</td>
+                  <td class="field-nuc_acid_risk">{{ feat.nuc_acid_risk.german_name }}</td>
+                  <td class="field-description">{{ feat.description }}</td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr class="row">
+                <td colspan="6" class="field">Keine</td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </body>
+</html>

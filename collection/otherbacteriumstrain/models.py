@@ -6,6 +6,7 @@ from collection.shared.models import (
     BaseCollectionModel,
     CommonCollectionModelPropertiesMixin,
     FormZFieldsMixin,
+    GmoRegisterMixin,
     HistoryDocFieldMixin,
     LocationMixin,
 )
@@ -32,6 +33,7 @@ class OtherBacteriumStrain(
     CommonCollectionModelPropertiesMixin,
     HistoryDocFieldMixin,
     FormZFieldsMixin,
+    GmoRegisterMixin,
     LocationMixin,
     ApprovalFieldsMixin,
     BaseCollectionModel,
@@ -157,13 +159,20 @@ class OtherBacteriumStrain(
         ],
     ]
     _bioagent_register_entry_default_category = "microorganism"
+    _gmo_register_entry_fields = [
+        "projects",
+        "risk_group",
+        "sequence_features",
+        "organism_created_date",
+        "organism_destroyed_date",
+    ]
 
     # Methods
     def __str__(self):
         return f"{self.id} - {self.name}"
 
     @property
-    def compliance_species(self):
+    def gmo_register_species(self):
         species = self.species
         species.risk_group = self.compliance_risk_group
         return species

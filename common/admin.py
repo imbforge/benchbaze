@@ -475,9 +475,58 @@ class ToggleExistingInlineMixin(admin.ModelAdmin):
     #                     yield inline.get_formset(request, obj), inline
 
 
+def _resolve_m2m_manager(obj, history_field_name, model_ref):
+    """Return the related manager for a history_* field, or None if unavailable.
+    Try different names to account for different ways of defining the M2M relationship.
+    """
+
+    base_attr = history_field_name.removeprefix("history_")
+
+    # Get the related objects for the M2M field.
+
+    # First, try to get the manager directly from the object using the base attribute
+    manager = getattr(obj, base_attr, None)
+    if manager is not None and hasattr(manager, "all"):
+        return manager
+
+    # If the manager is not directly available, try to resolve the model reference
+    model_cls = apps.get_model(model_ref) if isinstance(model_ref, str) else model_ref
+    if model_cls is None:
+        return None
+
+    # If the manager is still not available, try to get it from the reverse relation
+    reverse_attr = f"{model_cls._meta.model_name}_set"
+    manager = getattr(obj, reverse_attr, None)
+    return manager if manager is not None and hasattr(manager, "all") else None
+
+
+def _get_related_ids(obj, m2m_manager):
+    """Fetch sorted unique IDs from the related manager or its through table."""
+
+    through_model = getattr(m2m_manager, "through", None)
+    if through_model is not None and getattr(
+        through_model, "_history_use_through_model_id", False
+    ):
+        fk_field = f"{obj._meta.model_name}_id"
+        return list(
+            through_model.objects.filter(**{fk_field: obj.pk})
+            .order_by("pk")
+            .values_list("pk", flat=True)
+            .distinct()
+        )
+
+    pk_field = m2m_manager.model._meta.pk.attname
+    return list(
+        m2m_manager.order_by(pk_field).values_list(pk_field, flat=True).distinct()
+    )
+
+
 def save_history_fields(obj, history_obj):
+    """Sync all history_* ArrayFields on obj (and history_obj if provided)."""
+
     # History array fields are defined on the model as a dict with the field name as
     # key and the model of the M2M field as value
+
     history_array_fields = obj._history_array_fields.copy()
     m2m_save_ignore_fields = getattr(obj, "_m2m_save_ignore_fields", [])
     if m2m_save_ignore_fields:
@@ -487,54 +536,19 @@ def save_history_fields(obj, history_obj):
             if k not in m2m_save_ignore_fields
         }
 
-    # Keep a record of the IDs of linked M2M fields in the main obj record
-    # Not pretty, but it works
     for m2m_history_field_name, m2m_model in history_array_fields.items():
-        # Get the related objects for the M2M field. Try different names to account for
-        # different ways of defining the M2M relationship
-        try:
-            m2m_set = getattr(obj, f"{m2m_history_field_name.replace('history_', '')}")
-        except Exception:
-            try:
-                m2m_model = apps.get_model(
-                    m2m_model
-                )  # m2m_model is a string in the format "app_label.ModelName"
-                m2m_set = getattr(obj, f"{m2m_model._meta.model_name}_set")
-            except Exception:
-                continue
+        m2m_manager = _resolve_m2m_manager(obj, m2m_history_field_name, m2m_model)
+        if m2m_manager is None:
+            continue
 
-        # Get the IDs of the related objects
-        # If a through model exists and has _history_use_through_model_id set to True rather use its IDs
-        id_field_name = "id"
-        if (through_model := getattr(m2m_set, "through", None)) and getattr(
-            through_model, "_history_use_through_model_id", False
-        ):
-            id_field_name = f"{through_model._meta.model_name}"
-        list_of_ids = (
-            list(
-                m2m_set.order_by(id_field_name)
-                .distinct(id_field_name)
-                .values_list(id_field_name, flat=True)
-            )
-            if m2m_set.exists()
-            else []
-        )
-
-        # Set the list of IDs on the main obj record
-        setattr(
-            obj,
-            m2m_history_field_name,
-            (list_of_ids),
-        )
+        list_of_ids = _get_related_ids(obj, m2m_manager)
+        setattr(obj, m2m_history_field_name, list_of_ids)
 
     obj.save_without_historical_record()
 
     # Now set the same list of IDs on the history object
     if history_obj:
-        for (
-            m2m_history_field_name,
-            m2m_model,
-        ) in obj._history_array_fields.items():
+        for m2m_history_field_name in obj._history_array_fields:
             setattr(
                 history_obj,
                 m2m_history_field_name,
@@ -542,3 +556,28 @@ def save_history_fields(obj, history_obj):
             )
 
         history_obj.save()
+
+
+def save_history_field(obj, history_obj, history_field_name):
+    """Sync a single history_* ArrayField on obj (and history_obj if provided)."""
+
+    history_array_fields = getattr(obj, "_history_array_fields", {})
+    if history_field_name not in history_array_fields:
+        return
+
+    ignore_fields = set(getattr(obj, "_m2m_save_ignore_fields", []))
+    if history_field_name in ignore_fields:
+        return
+
+    model_ref = history_array_fields[history_field_name]
+    m2m_manager = _resolve_m2m_manager(obj, history_field_name, model_ref)
+    if m2m_manager is None:
+        return
+
+    ids = _get_related_ids(obj, m2m_manager)
+    setattr(obj, history_field_name, ids)
+    obj.save_without_historical_record(update_fields=[history_field_name])
+
+    if history_obj is not None:
+        setattr(history_obj, history_field_name, ids)
+        history_obj.save(update_fields=[history_field_name])

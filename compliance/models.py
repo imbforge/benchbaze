@@ -17,3 +17,8 @@ from .gmo_register.models import (
     SequenceFeatureAlias,
     Header,
 )
+
+from .gmo_register.models import (
+    GmoRegisterEntry,
+    HistoricalGmoRegisterEntry,
+)

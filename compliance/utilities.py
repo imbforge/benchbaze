@@ -2,6 +2,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.db.models import (
     Case,
     CharField,
+    F,
     OuterRef,
     Subquery,
     Value,
@@ -15,12 +16,14 @@ def get_species_expression(model):
     source_model = model
     source_prefix = ""
 
-    # Resolve species from a parent/helper collection when applicable.
+    # For models with a parent_collection_object attribute, we get the species from the parent model.
+    # These are typical episomal plasmid or transient transduction events that are linked
+    # to a cell line or strain
     parent_field_name = (
         "helper_cellline"
         if hasattr(model, "helper_cellline")
         else getattr(model, "_inline_foreignkey_fieldname", None)
-        if hasattr(model, "_parent_obj")
+        if hasattr(model, "parent_collection_object")
         else None
     )
 
@@ -29,30 +32,56 @@ def get_species_expression(model):
         source_model = parent_field.remote_field.model
         source_prefix = f"{parent_field_name}__"
 
-    # For other models, check if they have a _storage_requires_species attribute which
-    # contains either a boolean or a string.
-    # If it's a string, it is the species name
-    # If it's a boolean, it indicates that the species should be retrieved from the species/organism field of the model.
+    # For other models, check if they have a _storage_requires_species attribute
+    # _storage_requires_species can be either a boolean or a string.
+    # If it's a string, thi sring is the species name
+    # If it's a boolean, it indicates that the species should be retrieved from
+    # the species/organism field of the model.
     required_species = getattr(source_model, "_storage_requires_species", False)
     if isinstance(required_species, str):
         return Value(required_species, output_field=CharField())
 
     # Check if the model has a species or organism field
-    species_field_name = next(
+    species_field = next(
         (
-            field.name
+            field
             for field in source_model._meta.fields
             if field.name in ("species", "organism")
         ),
         None,
     )
 
-    # If the model has a species or organism field, return a Subquery to get the latin_name of the species
-    if species_field_name is not None:
+    # If the model has a species or organism field, build a subquery to retrieve the species value
+    if species_field is not None:
+        # Build the lookup for the species field, considering if it's a relation or not
+        species_lookup = f"{source_prefix}{species_field.name}"
+        if species_field.is_relation:
+            species_lookup = f"{species_lookup}__latin_name"
+
+        # Build the source queryset to retrieve the species value from the related model
+        source_queryset = model.objects.filter(pk=OuterRef("object_id"))
+
+        # If is a CharField with choices, we need to map the stored value to the display
+        # label using a Case expression
+        if species_field.choices:
+            # Build a Case expression to map the stored value to the display label
+            species_expression = Case(
+                *(
+                    When(
+                        **{species_lookup: value},
+                        then=Value(str(label)),
+                    )
+                    for value, label in species_field.flatchoices
+                ),
+                default=F(species_lookup),
+                output_field=CharField(),
+            )
+            source_queryset = source_queryset.values(parent_species=species_expression)
+        else:
+            source_queryset = source_queryset.values(species_lookup)
+
         return Subquery(
-            model.objects.filter(pk=OuterRef("object_id")).values(
-                f"{source_prefix}{species_field_name}__latin_name"
-            )[:1],
+            source_queryset[:1],
             output_field=CharField(),
         )
 

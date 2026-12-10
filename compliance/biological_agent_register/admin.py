@@ -6,7 +6,7 @@ from compliance.biological_agent_register.models import BiologicalAgentRegisterE
 from compliance.biological_agent_register.search import (
     BiologicalAgentRegisterEntryQLSchema,
 )
-from compliance.biological_agent_register.utilities import (
+from compliance.utilities import (
     annotate_queryset_with_parent_species,
 )
 from common.admin_site import admin_site
@@ -42,7 +42,7 @@ class BiologicalAgentRegisterEntryAdmin(
         # Optimize queries for content_object and content_type to reduce database hits
         return qs.select_related("content_type").prefetch_related("content_object")
 
-    @admin.display(description="Parent Species", ordering="parent_species")
+    @admin.display(description="Species", ordering="parent_species")
     def parent_species_formatted(self, obj):
         return obj.parent_species
 

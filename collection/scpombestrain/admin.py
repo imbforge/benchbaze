@@ -2,10 +2,11 @@ from django.utils.safestring import mark_safe
 
 from collection.shared.admin import (
     AddLocationInline,
-    BiologicalAgentRegistryEntryFormSetInline,
-    BiologicalAgentRegistryEntryRelatedInlineAdminMixin,
+    BiologicalAgentRegisterEntryInline,
     CollectionUserProtectionAdmin,
+    ComplianceRelatedInlineAdminMixin,
     CustomGuardedModelAdmin,
+    GmoRegisterEntryInline,
     LocationInline,
     SortAutocompleteResultsId,
 )
@@ -13,6 +14,7 @@ from common.admin import (
     AddDocFileInlineMixin,
     DocFileInlineMixin,
 )
+from formz.models import GenTechMethod
 
 from .models import (
     ScPombeStrainDoc,
@@ -21,9 +23,7 @@ from .models import (
 from .search import ScPombeStrainQLSchema
 
 
-class ScPombeStrainEpisomalPlasmidInline(
-    BiologicalAgentRegistryEntryRelatedInlineAdminMixin
-):
+class ScPombeStrainEpisomalPlasmidInline(ComplianceRelatedInlineAdminMixin):
     autocomplete_fields = ["plasmid", "compliance_projects"]
     model = ScPombeStrainEpisomalPlasmid
     verbose_name_plural = mark_safe(
@@ -57,7 +57,15 @@ class ScPombeStrainEpisomalPlasmidInline(
         ):
             self.classes = ["collapse"]
 
-        return super().get_formset(request, obj, **kwargs)
+        formset = super().get_formset(request, obj, **kwargs)
+
+        # Set the default value for gmo_gentech_methods to "transformation" if it exists in the formset
+        if "gmo_gentech_methods" in formset.form.base_fields:
+            transfection = GenTechMethod.objects.get(
+                english_name__iexact="transformation"
+            )
+            formset.form.base_fields["gmo_gentech_methods"].initial = [transfection.pk]
+        return formset
 
 
 class ScPombeStrainDocInline(DocFileInlineMixin):
@@ -79,7 +87,8 @@ class ScPombeStrainAdmin(
 ):
     djangoql_schema = ScPombeStrainQLSchema
     inlines = [
-        BiologicalAgentRegistryEntryFormSetInline,
+        GmoRegisterEntryInline,
+        BiologicalAgentRegisterEntryInline,
         ScPombeStrainEpisomalPlasmidInline,
         LocationInline,
         AddLocationInline,

@@ -1,15 +1,13 @@
 from django.apps import apps
-from django.contrib import admin, messages
+from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpResponseRedirect
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, render
 from django.urls import path, re_path
 from django.utils.encoding import force_str
 from django.utils.text import capfirst
 
-from .models import (
-    Header,
-)
+from .models import GmoRegisterEntry, Header
 from .update_zkbs_records import (
     update_zkbs_celllines,
     update_zkbs_oncogenes,
@@ -17,45 +15,55 @@ from .update_zkbs_records import (
 )
 
 
-class ComplianceAdminSiteMixin(admin.AdminSite):
+class ComplianceAdminSiteMixin:
     def get_compliance_urls(self):
-        urls = [
-            path("<path:object_id>/compliance/", self.admin_view(self.formz_view)),
+        return [
+            path(
+                "compliance/gmoregisterentry/<int:object_id>/formblattz/",
+                self.admin_view(self.formz_view),
+                name="compliance_gmoregisterentry_formblattz",
+            ),
             re_path(
                 r"^formz/(?P<model_name>.*)/upload_zkbs_excel_file$",
                 self.admin_view(self.upload_zkbs_excel_file_view),
             ),
         ]
 
-        return urls
-
     def formz_view(self, request, *args, **kwargs):
         """View for Formblatt Z form"""
+        obj = get_object_or_404(GmoRegisterEntry, pk=kwargs["object_id"])
+        content_object = obj.content_object
+        if content_object is None:
+            raise Http404
 
-        app_label, model_name, obj_id = kwargs["object_id"].split("/")
-        model = apps.get_model(app_label, model_name)
-        opts = model._meta
-        obj = model.objects.get(id=int(obj_id))
+        # Get the effective zkbs_cell_line for the gmo_register_entry and set it
+        # as an attribute on the object
+        obj.effective_zkbs_cell_line = obj.get_effective_zkbs_cell_line()
 
-        # Get FormZ header
-        if Header.objects.all().first():
-            formz_header = Header.objects.all().first()
-        else:
-            formz_header = None
+        # Get the sequence features for the content object, filter them into common and uncommon features,
+        # and set them as attributes on the content object
+        sequence_features = content_object.gmo_register_sequence_features
+        content_object.gmo_register_sequence_features_uncommon = (
+            sequence_features.filter(common_feature=False)
+        )
+        content_object.gmo_register_sequence_features_common = sequence_features.filter(
+            common_feature=True
+        )
+
+        opts = GmoRegisterEntry._meta
 
         context = {
-            "title": f"FormZ: {obj}",
-            "module_name": capfirst(force_str(opts.verbose_name_plural)),
-            "site_header": self.site_header,
-            "has_permission": self.has_permission(request),
-            "app_label": app_label,
+            **self.each_context(request),
+            "title": f"Formblatt Z: {content_object.name_for_compliance_text}",
+            "module_name": capfirst(opts.verbose_name_plural),
             "opts": opts,
-            "site_url": self.site_url,
-            "object": obj,
-            "formz_header": formz_header,
+            "app_label": opts.app_label,
+            "compliance_header": Header.objects.first(),
+            "gmo_register_entry": obj,
+            "content_object": content_object,
         }
 
-        return render(request, "admin/compliance/formz.html", context)
+        return render(request, "admin/compliance/gmo_register/formz.html", context)
 
     def upload_zkbs_excel_file_view(self, request, *args, **kwargs):
         """View for form to upload Excel files from ZKBS and update

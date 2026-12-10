@@ -5,7 +5,7 @@ from django.utils.safestring import mark_safe
 from django.utils.text import capfirst
 
 from common.filters import ContentTypeFilter
-from compliance.models import Project
+from compliance.models import GmoRegisterEntry, Project
 from purchasing.models import Order
 
 from .actions import approve_all_new_orders, approve_records, notify_user_edits_required
@@ -15,6 +15,7 @@ from .search import (
     MessageExistsFilter,
     MessageSentFilter,
 )
+from collection.shared.utilities import get_gmo_register_entry
 
 
 class ApprovalAdmin(admin.ModelAdmin):
@@ -90,21 +91,28 @@ class ApprovalAdmin(admin.ModelAdmin):
             qs = qs.filter(content_type__app_label="collection").exclude(
                 content_type__model="oligo"
             )
-            # Cache only projects led by the request.user/approval manager on each content object
+            # Cache only projects led by the request user on each GMO register entry.
             qs = qs.prefetch_related(
                 Prefetch(
-                    "content_object__compliance_projects",
-                    queryset=Project.objects.filter(
-                        project_leader=request.user
-                    ).distinct(),
-                    to_attr="user_led_projects",
+                    "content_object__gmo_register_entry",
+                    queryset=GmoRegisterEntry.objects.prefetch_related(
+                        Prefetch(
+                            "projects",
+                            queryset=Project.objects.filter(
+                                project_leader=request.user
+                            ).distinct(),
+                            to_attr="user_led_projects",
+                        )
+                    ),
                 )
             )
-            # Filter queryset to only include approval records where the content object has user-led projects
+            # Filter the queryset to include only approval records associated with GMO register entries
+            # that have projects led by the request user.
             approval_record_ids = [
                 approval_record.id
                 for approval_record in qs
-                if approval_record.content_object.user_led_projects
+                if (entry := get_gmo_register_entry(approval_record.content_object))
+                and entry.user_led_projects
             ]
             return qs.filter(id__in=approval_record_ids)
         else:

@@ -1,8 +1,9 @@
 from collection.shared.admin import (
     AddLocationInline,
-    BiologicalAgentRegistryEntryFormSetInline,
+    BiologicalAgentRegisterEntryInline,
     CollectionUserProtectionAdmin,
     CustomGuardedModelAdmin,
+    GmoRegisterEntryInline,
     LocationInline,
 )
 from common.admin import AddDocFileInlineMixin, DocFileInlineMixin
@@ -27,7 +28,8 @@ class OtherBacteriumStrainAddDocInline(AddDocFileInlineMixin):
 class OtherBacteriumStrainAdmin(CustomGuardedModelAdmin, CollectionUserProtectionAdmin):
     djangoql_schema = OtherBacteriumStrainQLSchema
     inlines = [
-        BiologicalAgentRegistryEntryFormSetInline,
+        GmoRegisterEntryInline,
+        BiologicalAgentRegisterEntryInline,
         LocationInline,
         AddLocationInline,
         OtherBacteriumStrainDocInline,

@@ -2,18 +2,19 @@ from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.utils.html import format_html
 
-from common.admin import AddDocFileInlineMixin, DocFileInlineMixin
-
 from collection.plasmid.admin import PlasmidAdmin
 from collection.shared.admin import (
     AddLocationInline,
-    BiologicalAgentRegistryEntryFormSetInline,
+    BiologicalAgentRegisterEntryInline,
     CollectionUserProtectionAdmin,
     CustomGuardedModelAdmin,
+    GmoRegisterEntryInline,
     LocationInline,
     OptionalChoiceField,
     SortAutocompleteResultsId,
 )
+from common.admin import AddDocFileInlineMixin, DocFileInlineMixin
+
 from .models import WormStrainAlleleDoc, WormStrainDoc, WormStrainGenotypingAssay
 from .search import WormStrainAlleleQLSchema, WormStrainQLSchema
 
@@ -68,7 +69,8 @@ class WormStrainAdmin(
 ):
     djangoql_schema = WormStrainQLSchema
     inlines = [
-        BiologicalAgentRegistryEntryFormSetInline,
+        GmoRegisterEntryInline,
+        BiologicalAgentRegisterEntryInline,
         WormStrainGenotypingAssayInline,
         AddWormStrainGenotypingAssayInline,
         LocationInline,

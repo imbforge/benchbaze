@@ -7,6 +7,7 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 
+from collection.shared.utilities import get_gmo_register_entry
 from purchasing.models import Order
 
 from .models import Approval
@@ -23,8 +24,13 @@ def approve_records(modeladmin, request, queryset):
         """Approve a collection record that is not an oligo"""
 
         obj = approval.content_object
-        if request.user.id in obj.compliance_projects.all().values_list(
-            "project_leader__id", flat=True
+
+        # Check if the user is a project leader for the GMO register project associated
+        # with the collection record
+        gmo_register_entry = get_gmo_register_entry(obj)
+        if (
+            gmo_register_entry
+            and gmo_register_entry.projects.filter(project_leader=request.user).exists()
         ):
             model = obj._meta.model
             if approval.activity_type == "created":
