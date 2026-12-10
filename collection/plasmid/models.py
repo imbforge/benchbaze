@@ -223,13 +223,6 @@ class Plasmid(
             None,
             {"fields": _obj_specific_fields[:compliance_projects_idx]},
         ],
-        [
-            "GMO REGISTER",
-            {
-                "classes": tuple(),
-                "fields": _obj_specific_fields[compliance_projects_idx:],
-            },
-        ],
     ]
     _change_view_fieldsets = [
         [
@@ -237,13 +230,6 @@ class Plasmid(
             {
                 "fields": _obj_specific_fields[:compliance_projects_idx]
                 + _obj_unmodifiable_fields
-            },
-        ],
-        [
-            "GMO REGISTER",
-            {
-                "classes": (("collapse",)),
-                "fields": _obj_specific_fields[compliance_projects_idx:],
             },
         ],
     ]

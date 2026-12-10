@@ -273,13 +273,6 @@ class VirusMammalian(VirusBase):
             None,
             {"fields": _obj_specific_fields[:compliance_field_index]},
         ],
-        [
-            "GMO REGISTER",
-            {
-                "classes": tuple(),
-                "fields": _obj_specific_fields[compliance_field_index:],
-            },
-        ],
     ]
     _change_view_fieldsets = [
         [
@@ -287,13 +280,6 @@ class VirusMammalian(VirusBase):
             {
                 "fields": _obj_specific_fields[:compliance_field_index]
                 + _obj_unmodifiable_fields
-            },
-        ],
-        [
-            "GMO REGISTER",
-            {
-                "classes": (("collapse",)),
-                "fields": _obj_specific_fields[compliance_field_index:],
             },
         ],
     ]
@@ -367,13 +353,6 @@ class VirusInsect(VirusBase):
             None,
             {"fields": _obj_specific_fields[:compliance_field_index]},
         ],
-        [
-            "GMO REGISTER",
-            {
-                "classes": tuple(),
-                "fields": _obj_specific_fields[compliance_field_index:],
-            },
-        ],
     ]
     _change_view_fieldsets = [
         [
@@ -381,13 +360,6 @@ class VirusInsect(VirusBase):
             {
                 "fields": _obj_specific_fields[:compliance_field_index]
                 + _obj_unmodifiable_fields
-            },
-        ],
-        [
-            "GMO REGISTER",
-            {
-                "classes": (("collapse",)),
-                "fields": _obj_specific_fields[compliance_field_index:],
             },
         ],
     ]

@@ -220,19 +220,11 @@ class CellLine(
             None,
             {"fields": _obj_specific_fields[:14]},
         ],
-        [
-            "GMO REGISTER",
-            {"classes": tuple(), "fields": _obj_specific_fields[14:]},
-        ],
     ]
     _change_view_fieldsets = [
         [
             None,
             {"fields": _obj_specific_fields[:14] + _obj_unmodifiable_fields},
-        ],
-        [
-            "GMO REGISTER",
-            {"classes": (("collapse",)), "fields": _obj_specific_fields[14:]},
         ],
     ]
     _history_array_fields = {

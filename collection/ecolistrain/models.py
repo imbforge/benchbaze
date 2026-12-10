@@ -130,25 +130,11 @@ class EColiStrain(
             None,
             {"fields": _obj_specific_fields[:8]},
         ],
-        [
-            "GMO REGISTER",
-            {
-                "classes": tuple(),
-                "fields": _obj_specific_fields[8:],
-            },
-        ],
     ]
     _change_view_fieldsets = [
         [
             None,
             {"fields": _obj_specific_fields[:8] + _obj_unmodifiable_fields},
-        ],
-        [
-            "GMO REGISTER",
-            {
-                "classes": (("collapse",)),
-                "fields": _obj_specific_fields[8:],
-            },
         ],
     ]
     _bioagent_register_entry_default_category = "microorganism"

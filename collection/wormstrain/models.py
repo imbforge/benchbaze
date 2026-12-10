@@ -517,10 +517,6 @@ class WormStrain(
             "Location",
             {"fields": _obj_specific_fields[18:21]},
         ],
-        [
-            "GMO REGISTER",
-            {"fields": _obj_specific_fields[21:]},
-        ],
     ]
     _change_view_fieldsets = [
         [
@@ -536,10 +532,6 @@ class WormStrain(
         [
             "Location",
             {"fields": _obj_specific_fields[18:21]},
-        ],
-        [
-            "GMO REGISTER",
-            {"classes": (("collapse",)), "fields": _obj_specific_fields[21:]},
         ],
     ]
     _bioagent_register_entry_default_category = "animal_plant"

@@ -269,22 +269,11 @@ class SaCerevisiaeStrain(
             None,
             {"fields": _obj_specific_fields[:19]},
         ],
-        [
-            "GMO REGISTER",
-            {
-                "classes": tuple(),
-                "fields": _obj_specific_fields[19:],
-            },
-        ],
     ]
     _change_view_fieldsets = [
         [
             None,
             {"fields": _obj_specific_fields[:19] + _obj_unmodifiable_fields},
-        ],
-        [
-            "GMO REGISTER",
-            {"classes": (("collapse",)), "fields": _obj_specific_fields[19:]},
         ],
     ]
     _bioagent_register_entry_default_category = "microorganism"
