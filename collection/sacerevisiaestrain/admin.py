@@ -41,9 +41,6 @@ class SaCerevisiaeStrainEpisomalPlasmidInline(ComplianceRelatedInlineAdminMixin)
     fields = (
         "plasmid",
         "present_in_stocked_strain",
-        "compliance_projects",
-        "created_date",
-        "destroyed_date",
     )
 
     def get_formset(self, request, obj=None, **kwargs):

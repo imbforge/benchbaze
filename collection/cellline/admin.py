@@ -98,9 +98,6 @@ class CellLineEpisomalPlasmidInline(ComplianceRelatedInlineAdminMixin):
     fields = (
         "plasmid",
         "s2_work_episomal_plasmid",
-        "compliance_projects",
-        "created_date",
-        "destroyed_date",
     )
 
     def get_formset(self, request, obj=None, **kwargs):
@@ -130,9 +127,6 @@ class CellLineVirusTransientInline(ComplianceRelatedInlineAdminMixin):
     autocomplete_fields = ["virus_mammalian", "virus_insect", "compliance_projects"]
     fields = [
         ("virus_mammalian", "virus_insect"),
-        "compliance_projects",
-        "created_date",
-        "destroyed_date",
     ]
     verbose_name_plural = "Viruses (transient)"
     verbose_name = "Virus (transient)"
