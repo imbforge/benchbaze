@@ -1,10 +1,13 @@
 from datetime import date
+from types import SimpleNamespace
 from unittest import skip
 from unittest.mock import Mock, patch
 
+from django.contrib.admin.sites import AdminSite
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.forms import ValidationError
+from django.test import RequestFactory
 from django_tenants.test.cases import FastTenantTestCase
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -12,9 +15,10 @@ from rest_framework.test import APITestCase
 from collection.shared.admin import FieldSequenceFeature
 from common.admin_site import admin_site
 from common.model_clone import CustomClonableModelAdmin
-from compliance.models import SequenceFeature
+from compliance.models import GenTechMethod, SequenceFeature
 from tenants.utils import TenantAPIClient
 
+from .admin import GmoRegisterEntryInlinePlasmid
 from .models import Plasmid, PlasmidDoc
 
 User = get_user_model()
@@ -29,6 +33,25 @@ def _make_plasmid(user, name="pUC19", **kwargs):
     }
     defaults.update(kwargs)
     return Plasmid.objects.create(**defaults)
+
+
+class PlasmidComplianceInlineTest(FastTenantTestCase):
+    def test_gmo_register_defaults_are_applied_per_form(self):
+        transformation = GenTechMethod.objects.create(
+            english_name="transformation", german_name="Transformation"
+        )
+        request = RequestFactory().get("/")
+        request.user = SimpleNamespace(has_perm=lambda *args, **kwargs: True)
+        request.tenant = SimpleNamespace(ecoli_strain_ids=[3, 7])
+        inline = GmoRegisterEntryInlinePlasmid(Plasmid, AdminSite())
+
+        formset_class = inline.get_formset(request)
+        form = formset_class(instance=Plasmid()).empty_form
+
+        self.assertEqual(form.initial["gentech_methods"], [transformation.pk])
+        self.assertEqual(form.initial["ecoli_strains"], [3, 7])
+        self.assertIsNone(formset_class.form.base_fields["gentech_methods"].initial)
+        self.assertIsNone(formset_class.form.base_fields["ecoli_strains"].initial)
 
 
 class PlasmidModelTest(FastTenantTestCase):

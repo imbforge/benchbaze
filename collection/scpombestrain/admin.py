@@ -26,6 +26,7 @@ from .search import ScPombeStrainQLSchema
 class ScPombeStrainEpisomalPlasmidInline(ComplianceRelatedInlineAdminMixin):
     autocomplete_fields = ["plasmid", "compliance_projects"]
     model = ScPombeStrainEpisomalPlasmid
+    gmo_gentech_methods_default = "transformation"
     verbose_name_plural = mark_safe(
         'Episomal plasmids <span style="text-transform:lowercase;">'
         '(highlighted in <span style="color:var(--accent)">yellow</span>, '
@@ -59,12 +60,10 @@ class ScPombeStrainEpisomalPlasmidInline(ComplianceRelatedInlineAdminMixin):
 
         formset = super().get_formset(request, obj, **kwargs)
 
-        # Set the default value for gmo_gentech_methods to "transformation" if it exists in the formset
-        if "gmo_gentech_methods" in formset.form.base_fields:
-            transfection = GenTechMethod.objects.get(
-                english_name__iexact="transformation"
-            )
-            formset.form.base_fields["gmo_gentech_methods"].initial = [transfection.pk]
+        default_method = GenTechMethod.objects.get(
+            english_name__iexact=self.gmo_gentech_methods_default
+        )
+        formset.form_initials = {"gmo_gentech_methods": [default_method.pk]}
         return formset
 
 

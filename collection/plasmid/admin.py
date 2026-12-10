@@ -48,20 +48,21 @@ class PlasmidAddDocInline(AddDocFileInlineMixin):
 class GmoRegisterEntryInlinePlasmid(GmoRegisterEntryInline):
     """Inline to view the GMO Register Entry for a plasmid"""
 
+    gentech_methods_default = "transformation"
+
     def get_formset(self, request, obj=None, **kwargs):
-        """Conditionally collapse the inline if there are no viruses in the cell line with safety level > 1"""
+        """Set defaults for a plasmid's GMO register entry."""
 
         formset = super().get_formset(request, obj, **kwargs)
 
-        if "gentech_methods" in formset.form.base_fields:
-            transformation = GenTechMethod.objects.get(
-                english_name__iexact="transformation"
-            )
-            formset.form.base_fields["gentech_methods"].initial = [transformation.pk]
+        default_method = GenTechMethod.objects.get(
+            english_name__iexact=self.gentech_methods_default
+        )
+        formset.form_initials = {"gentech_methods": [default_method.pk]}
         if "ecoli_strains" in formset.form.base_fields:
-            formset.form.base_fields[
-                "ecoli_strains"
-            ].initial = request.tenant.ecoli_strain_ids
+            formset.form_initials["ecoli_strains"] = list(
+                request.tenant.ecoli_strain_ids
+            )
         return formset
 
 

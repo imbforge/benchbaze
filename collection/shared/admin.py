@@ -14,7 +14,6 @@ from django.contrib.admin.widgets import (
 )
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.admin import GenericStackedInline
-from django.contrib.contenttypes.forms import BaseGenericInlineFormSet
 from django.core.exceptions import PermissionDenied
 from django.core.files.base import ContentFile
 from django.db.models import CharField, Value
@@ -36,8 +35,11 @@ from guardian.shortcuts import (
 )
 
 from collection.shared.forms import (
+    CheckNumberInlineFormSet,
     ComplianceFormset,
     ComplianceInlineForm,
+    GmoRegisterEntryInlineFormSet,
+    GmoRegisterInlineForm,
 )
 from collection.storage.models import LocationItem
 from common.admin import (
@@ -855,13 +857,6 @@ class AddLocationInline(LocationInlineBaseMixin, AddInlineMixin):
         return super().get_queryset(request)
 
 
-class CheckNumberInlineFormSet(BaseGenericInlineFormSet):
-    """Formset to ensure that at least one form is filled in"""
-
-    validate_min = True
-    default_error_messages = {"too_few_forms": "An entry is required."}
-
-
 class BiologicalAgentRegisterEntryInline(GenericStackedInline):
     model = BiologicalAgentRegisterEntry
     formset = CheckNumberInlineFormSet
@@ -1017,7 +1012,8 @@ class ComplianceRelatedInlineAdminMixin(admin.TabularInline):
 
 class GmoRegisterEntryInline(GenericStackedInline):
     model = GmoRegisterEntry
-    formset = CheckNumberInlineFormSet
+    form = GmoRegisterInlineForm
+    formset = GmoRegisterEntryInlineFormSet
     extra = 1
     min_num = 1
     max_num = 1
@@ -1060,13 +1056,6 @@ class GmoRegisterEntryInline(GenericStackedInline):
         self.classes = [] if obj is None else ["collapse"]
 
         formset = super().get_formset(request, obj, **kwargs)
-
-        # if "agent_category" in formset.form.base_fields:
-        #     formset.form.base_fields["agent_category"].initial = getattr(
-        #         self.parent_model, "_gmo_register_entry_default_category", ""
-        #     )
-        # if "infectious" in formset.form.base_fields:
-        #     formset.form.base_fields["infectious"].initial = "-"
 
         return formset
 

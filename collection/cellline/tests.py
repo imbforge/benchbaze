@@ -1,18 +1,26 @@
 from datetime import date
+from types import SimpleNamespace
 from unittest import skip
 from unittest.mock import Mock, patch
 
+from django.contrib.admin.sites import AdminSite
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.forms import ValidationError
+from django.test import RequestFactory
 from django_tenants.test.cases import FastTenantTestCase
 from rest_framework import status
 from rest_framework.test import APITestCase
 
+from compliance.models import GenTechMethod
 from tenants.utils import TenantAPIClient
 
 from collection.plasmid.models import Plasmid
 
+from .admin import (
+    CellLineEpisomalPlasmidInline,
+    CellLineVirusTransientInline,
+)
 from .models import (
     CellLine,
     CellLineDoc,
@@ -31,6 +39,38 @@ def _make_cellline(user, name="HeLa", **kwargs):
     }
     defaults.update(kwargs)
     return CellLine.objects.create(**defaults)
+
+
+class CellLineComplianceInlineTest(FastTenantTestCase):
+    def setUp(self):
+        super().setUp()
+        self.request = RequestFactory().get("/")
+        self.request.user = SimpleNamespace(has_perm=lambda *args, **kwargs: True)
+        self.transfection = GenTechMethod.objects.create(
+            english_name="transfection", german_name="Transfektion"
+        )
+        self.transduction = GenTechMethod.objects.create(
+            english_name="transduction", german_name="Transduktion"
+        )
+
+    def get_formset_class(self, inline_class):
+        inline = inline_class(CellLine, AdminSite())
+        return inline.get_formset(self.request)
+
+    def test_gentech_method_defaults_are_isolated_between_inlines(self):
+        plasmid_formset_class = self.get_formset_class(CellLineEpisomalPlasmidInline)
+        virus_formset_class = self.get_formset_class(CellLineVirusTransientInline)
+        plasmid_form = plasmid_formset_class(instance=CellLine()).empty_form
+        virus_form = virus_formset_class(instance=CellLine()).empty_form
+
+        self.assertEqual(
+            plasmid_form.initial["gmo_gentech_methods"],
+            [self.transfection.pk],
+        )
+        self.assertEqual(
+            virus_form.initial["gmo_gentech_methods"],
+            [self.transduction.pk],
+        )
 
 
 class CellLineModelTest(FastTenantTestCase):

@@ -9,6 +9,43 @@ from django.utils.html import format_html
 from compliance.models import BiologicalAgentRegisterEntry, GmoRegisterEntry
 
 
+class GmoRegisterInlineForm(forms.ModelForm):
+    class Meta:
+        model = GmoRegisterEntry
+        fields = "__all__"
+
+    def __init__(self, *args, **kwargs):
+        # Extract any initial values for the fields from kwargs and remove them from kwargs
+        field_initials = {
+            key.removesuffix("_initial"): kwargs.pop(key)
+            for key in tuple(kwargs)
+            if key.endswith("_initial")
+        }
+        super().__init__(*args, **kwargs)
+
+        for field_name, initial in field_initials.items():
+            if initial is not None and field_name in self.fields:
+                self.initial.setdefault(field_name, initial)
+
+
+class CheckNumberInlineFormSet(BaseGenericInlineFormSet):
+    """Formset to ensure that at least one form is filled in"""
+
+    validate_min = True
+    default_error_messages = {"too_few_forms": "An entry is required."}
+
+
+class GmoRegisterEntryInlineFormSet(CheckNumberInlineFormSet):
+    form_initials = None
+
+    def get_form_kwargs(self, index):
+        """Pass initial values to the GMO register entry form."""
+        kwargs = super().get_form_kwargs(index)
+        for field_name, initial in (self.form_initials or {}).items():
+            kwargs[f"{field_name}_initial"] = initial
+        return kwargs
+
+
 class PersistentClearableFileInput(AdminFileWidget):
     """A ClearableFileInput that adds a hidden <name>_temp_path input when
     temp_path has been set on the widget instance
@@ -137,6 +174,11 @@ class ComplianceInlineForm(forms.ModelForm):
         gmo_register_fields=None,
         **kwargs,
     ):
+        field_initials = {
+            key.removesuffix("_initial"): kwargs.pop(key)
+            for key in tuple(kwargs)
+            if key.endswith("_initial")
+        }
         super().__init__(*args, **kwargs)
 
         # Only keep the register fields the inline displays; hidden required
@@ -153,6 +195,10 @@ class ComplianceInlineForm(forms.ModelForm):
             for field_name in type(self).gmo_register_fields:
                 if field_name not in self.gmo_register_fields:
                     self.fields.pop(f"gmo_{field_name}", None)
+
+        for field_name, initial in field_initials.items():
+            if initial is not None and field_name in self.fields:
+                self.initial.setdefault(field_name, initial)
 
         if not self.instance.pk:
             return
@@ -244,6 +290,7 @@ class ComplianceFormset(BaseInlineFormSet):
 
     biological_agent_register_fields = None
     gmo_register_fields = None
+    form_initials = None
 
     @staticmethod
     def biological_agent_register_fields_changed(form, prefix, field_names):
@@ -269,6 +316,8 @@ class ComplianceFormset(BaseInlineFormSet):
             )
         if self.gmo_register_fields is not None:
             kwargs["gmo_register_fields"] = self.gmo_register_fields
+        for field_name, initial in (self.form_initials or {}).items():
+            kwargs[f"{field_name}_initial"] = initial
         return kwargs
 
     def save_biological_agent_register_entry(self, form, instance):

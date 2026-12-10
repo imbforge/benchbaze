@@ -87,6 +87,7 @@ class AddCellLineDocInline(AddDocFileInlineMixin):
 class CellLineEpisomalPlasmidInline(ComplianceRelatedInlineAdminMixin):
     autocomplete_fields = ["plasmid", "compliance_projects"]
     model = CellLineEpisomalPlasmid
+    gmo_gentech_methods_default = "transfection"
     verbose_name_plural = mark_safe(
         'Transiently transfected plasmids <span style="text-transform:lowercase;">'
         '(virus packaging plasmids are highlighted in <span style="color:var(--accent)">'
@@ -115,17 +116,17 @@ class CellLineEpisomalPlasmidInline(ComplianceRelatedInlineAdminMixin):
             self.classes = ["collapse"]
 
         formset = super().get_formset(request, obj, **kwargs)
-        if "gmo_gentech_methods" in formset.form.base_fields:
-            transfection = GenTechMethod.objects.get(
-                english_name__iexact="transfection"
-            )
-            formset.form.base_fields["gmo_gentech_methods"].initial = [transfection.pk]
+        default_method = GenTechMethod.objects.get(
+            english_name__iexact=self.gmo_gentech_methods_default
+        )
+        formset.form_initials = {"gmo_gentech_methods": [default_method.pk]}
         return formset
 
 
 class CellLineVirusTransientInline(ComplianceRelatedInlineAdminMixin):
     extra = 0
     model = CellLineVirusTransient
+    gmo_gentech_methods_default = "transduction"
     autocomplete_fields = ["virus_mammalian", "virus_insect", "compliance_projects"]
     fields = [
         ("virus_mammalian", "virus_insect"),
@@ -149,11 +150,10 @@ class CellLineVirusTransientInline(ComplianceRelatedInlineAdminMixin):
             self.classes = ["collapse"]
 
         formset = super().get_formset(request, obj, **kwargs)
-        if "gmo_gentech_methods" in formset.form.base_fields:
-            transduction = GenTechMethod.objects.get(
-                english_name__iexact="transduction"
-            )
-            formset.form.base_fields["gmo_gentech_methods"].initial = [transduction.pk]
+        default_method = GenTechMethod.objects.get(
+            english_name__iexact=self.gmo_gentech_methods_default
+        )
+        formset.form_initials = {"gmo_gentech_methods": [default_method.pk]}
         return formset
 
 
