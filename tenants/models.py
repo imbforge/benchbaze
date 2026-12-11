@@ -7,7 +7,7 @@ from collection.plasmid.models import PLASMID_STORAGE_TYPE_CHOICES
 
 
 def get_default_oidc_groups():
-    return [settings.GUEST_GROUP]
+    return []
 
 
 class Tenant(TenantMixin):

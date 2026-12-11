@@ -14,7 +14,7 @@ User = get_user_model()
 SITE_ADMIN_EMAIL_ADDRESSES = getattr(settings, "SITE_ADMIN_EMAIL_ADDRESSES", [])
 OIDC_UPN_FIELD_NAME = getattr(settings, "OIDC_UPN_FIELD_NAME", "upn")
 OIDC_PROVIDER_NAME = getattr(settings, "OIDC_PROVIDER_NAME", "")
-LAB_MANAGER_GROUP = getattr(settings, "LAB_MANAGER_GROUP")
+LAB_MANAGER_GROUP = getattr(settings, "LAB_MANAGER_GROUP", "")
 User = get_user_model()
 
 create_anonymous_user = lambda email: AnonymousUser()
@@ -58,23 +58,19 @@ class OwnOIDCAuthenticationBackend(OIDCAuthenticationBackend):
         user_info = self.get_userinfo(access_token, id_token, payload)
         user_email = user_info.get("email", "").lower()
         user_groups = user_info.get("role", [])
-        tenant = getattr(self.request, "tenant", None)
-        if not tenant:
-            messages.warning(
-                self.request,
-                "Your user is valid but the tenant could not be determined.",
-            )
-            return create_anonymous_user(user_email)
         if not (
-            tenant.oidc_allow_all_groups
-            or self.user_belongs_to_groups(user_groups, tenant.oidc_allowed_groups)
-            or user_email in tenant.oidc_allowed_user_emails
+            self.user_belongs_to_groups(
+                user_groups, self.request.tenant.oidc_allowed_groups
+            )
+            or user_email in self.request.tenant.oidc_allowed_user_emails
         ):
             messages.warning(
                 self.request,
-                f"Your user is valid but not yet allowed to access {tenant.site_title}.",
+                f"Your user is valid but not yet allowed to access {self.request.tenant.site_title}.",
             )
-            return create_anonymous_user(user_email)
+            user = AnonymousUser()
+            user.email = user_email
+            return user
 
         return super().get_or_create_user(access_token, id_token, payload)
 
@@ -163,7 +159,7 @@ class OwnOIDCAuthenticationBackend(OIDCAuthenticationBackend):
             username=username,
             first_name=first_name,
             last_name=last_name,
-            is_active=True,
+            is_active=False,  # User is not active until a lab manager has activated it
             is_staff=True,
             oidc_id=oidc_id if oidc_id else None,
         )
@@ -171,14 +167,20 @@ class OwnOIDCAuthenticationBackend(OIDCAuthenticationBackend):
         user.set_unusable_password()
         user.save()
 
-        # A user must have at least one group. Therefore assign
-        # the group with the fewest permissions, Guest, to the user
-        guest_groups = Group.objects.filter(
-            name__in=self.request.tenant.oidc_new_user_groups
-        )
-        user.groups.add(*guest_groups)
+        # If the tenant has defined a group(s) for new users, add the user to that group
+        if self.request.tenant.oidc_new_user_groups:
+            guest_group = Group.objects.filter(
+                name__in=self.request.tenant.oidc_new_user_groups
+            )
+            user.groups.add(*guest_group)
 
         self.send_email_new_user(user)
+
+        messages.warning(
+            self.request,
+            "A new account has been created, but it is not yet active. "
+            "A lab manager will activate it as soon as possible.",
+        )
 
         return user
 
