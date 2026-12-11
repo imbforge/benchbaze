@@ -16,7 +16,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.admin import GenericStackedInline
 from django.core.exceptions import PermissionDenied
 from django.core.files.base import ContentFile
-from django.db.models import CharField, Value
+from django.db.models import CharField, Q, Value
 from django.db.models.functions import Coalesce, NullIf
 from django.forms import TextInput
 from django.http import HttpResponseRedirect
@@ -713,6 +713,8 @@ class FieldSpecies(StrField):
         if default_option := check_search_length(search):
             return default_option
 
+        # Build a unified name for species search, prioritizing latin_name,
+        # then common_name
         options = list(
             Species.objects.filter(**{self.show_for_model: True})
             .annotate(
@@ -735,7 +737,20 @@ class FieldSpecies(StrField):
         return options
 
     def get_lookup_name(self):
-        return f"{self.name}__name_for_search"
+        return f"{self.name}__latin_name"
+
+    def get_lookup(self, path, operator, value):
+        op, invert = self.get_operator(operator)
+        value = self.get_lookup_value(value)
+
+        # Build lookup for both latin_name and common_name fields
+        base = "__".join(path + [self.name])
+        latin_lookup = f"{base}__latin_name{op}"
+        common_lookup = f"{base}__common_name{op}"
+
+        lookup = Q(**{latin_lookup: value}) | Q(**{common_lookup: value})
+
+        return ~lookup if invert else lookup
 
 
 class FieldParent1(IntField):
