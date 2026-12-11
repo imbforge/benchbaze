@@ -12,7 +12,7 @@ from django_tenants.test.cases import FastTenantTestCase
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from collection.shared.admin import FieldSequenceFeature
+from collection.shared.search import FieldSequenceFeature
 from common.admin_site import admin_site
 from common.model_clone import CustomClonableModelAdmin
 from compliance.models import GenTechMethod, SequenceFeature
@@ -213,6 +213,13 @@ class PlasmidModelTest(FastTenantTestCase):
         options = field.get_options("pbb")
         self.assertEqual(len(options), 6)
         self.assertEqual(options[-1], "...")
+
+    def test_sequence_feature_lookup_uses_gmo_register_entry(self):
+        field = FieldSequenceFeature(model=Plasmid)
+        self.assertEqual(
+            field.get_lookup_name(),
+            "gmo_register_entry__sequence_features__name",
+        )
 
     def test_very_long_name_within_limit(self):
         """Test name can be up to 255 characters"""

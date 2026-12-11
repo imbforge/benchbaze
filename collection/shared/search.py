@@ -189,7 +189,7 @@ class FieldSequenceFeature(StrField):
         return options
 
     def get_lookup_name(self):
-        return "sequence_features__name"
+        return "gmo_register_entry__sequence_features__name"
 
 
 class FieldLocation(RelationField):
