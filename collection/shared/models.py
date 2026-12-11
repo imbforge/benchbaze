@@ -246,7 +246,7 @@ class FormZFieldsMixin(models.Model):
 
     # Static properties
     _show_formz = True
-    _actions = [formz_as_html]
+    _actions = []
     _bioagent_register_entry_fields = [
         "agent_category",
         "sensitizing",
