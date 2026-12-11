@@ -2,15 +2,14 @@ from djangoql.schema import IntField, StrField
 
 from compliance.models import Project as FormZProject
 
-from ..shared.admin import (
+from collection.shared.admin import (
     FieldCreated,
     FieldEpisomalPlasmidM2M,
-    FieldFormZProject,
-    FieldFormZSpecies,
     FieldIntegratedPlasmidM2M,
     FieldLastChanged,
+    FieldSpecies,
 )
-from ..shared.search import CollectionQLSchema
+from collection.shared.search import CollectionQLSchema
 
 
 class CellLineSearchFieldParentalCellLineId(IntField):
@@ -68,7 +67,7 @@ class CellLineQLSchema(CollectionQLSchema):
         "box_name",
         "alternative_name",
         CellLineSearchFieldParentalCellLineId(),
-        FieldFormZSpecies("organism", "show_for_cell_line"),
+        FieldSpecies("organism", "show_for_cell_line"),
         "cell_type_tissue",
         "culture_type",
         "growth_condition",
@@ -80,8 +79,6 @@ class CellLineQLSchema(CollectionQLSchema):
         "created_by",
         FieldCreated(),
         FieldLastChanged(),
-        FieldFormZProject(),
-        CellLineSearchFieldEpisomalPlasmidFormZProject(),
         CellLineSearchFieldMammalianVirusId(),
         CellLineSearchFieldInsectVirusId(),
         "locations",

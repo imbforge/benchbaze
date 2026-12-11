@@ -48,12 +48,6 @@
         </li>
       {% endif %}
 
-      {% if show_formz %}
-        <li>
-          <a href="{% url "admin:app_list" app_label %}{{opts.model_name}}/{{object_id}}/formz">{% trans "FormZ" %}</a>
-        </li>
-      {% endif %}
-
       {% if plasmid_id_list %}
         <li><a href="/collection/plasmid/?q-l=on&q=id+in+{{plasmid_id_list}}">{% trans "Plasmids" %}</a></li>
       {% endif %}

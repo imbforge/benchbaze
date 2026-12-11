@@ -1,11 +1,10 @@
-from ..shared.admin import (
+from collection.shared.admin import (
     FieldCreated,
-    FieldFormZProject,
-    FieldFormZSpecies,
     FieldLastChanged,
+    FieldSpecies,
     FieldUse,
 )
-from ..shared.search import CollectionQLSchema
+from collection.shared.search import CollectionQLSchema
 
 
 class OtherBacteriumStrainQLSchema(CollectionQLSchema):
@@ -14,7 +13,7 @@ class OtherBacteriumStrainQLSchema(CollectionQLSchema):
     fields = [
         "id",
         "name",
-        FieldFormZSpecies("species", "show_for_other_bacterium_strain"),
+        FieldSpecies("species", "show_for_other_bacterium_strain"),
         "genotype",
         "background",
         "resistance",
@@ -24,6 +23,5 @@ class OtherBacteriumStrainQLSchema(CollectionQLSchema):
         "created_by",
         FieldCreated(),
         FieldLastChanged(),
-        FieldFormZProject(),
         "locations",
     ]

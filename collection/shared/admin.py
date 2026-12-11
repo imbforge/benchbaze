@@ -700,7 +700,7 @@ class FieldFormZProject(StrField):
         return "compliance_projects__short_title"
 
 
-class FieldFormZSpecies(StrField):
+class FieldSpecies(StrField):
     def __init__(self, field_name, show_for_model, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.name = field_name

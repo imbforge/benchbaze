@@ -1,10 +1,9 @@
-from ..shared.admin import (
+from collection.shared.admin import (
     FieldCreated,
-    FieldFormZProject,
     FieldLastChanged,
     FieldUse,
 )
-from ..shared.search import CollectionQLSchema
+from collection.shared.search import CollectionQLSchema
 
 
 class EColiStrainQLSchema(CollectionQLSchema):
@@ -22,6 +21,5 @@ class EColiStrainQLSchema(CollectionQLSchema):
         "created_by",
         FieldCreated(),
         FieldLastChanged(),
-        FieldFormZProject(),
         "locations",
     ]

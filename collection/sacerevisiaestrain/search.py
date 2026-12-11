@@ -1,33 +1,14 @@
-from djangoql.schema import StrField
-
-from compliance.models import Project as FormZProject
-
-from ..shared.admin import (
+from collection.shared.admin import (
     FieldCassettePlasmidM2M,
     FieldCreated,
     FieldEpisomalPlasmidM2M,
-    FieldFormZProject,
     FieldIntegratedPlasmidM2M,
     FieldLastChanged,
     FieldParent1,
     FieldParent2,
     FieldUse,
 )
-from ..shared.search import CollectionQLSchema
-
-
-class SaCerevisiaeStrainSearchFieldEpisomalPlasmidFormZProject(StrField):
-    """Search field for the short title of FormZ projects linked
-    to episomal plasmids in a SaCerevisiaeStrain"""
-
-    name = "episomal_plasmids_compliance_projects_title"
-    suggest_options = True
-
-    def get_options(self, search):
-        return FormZProject.objects.all().values_list("short_title", flat=True)
-
-    def get_lookup_name(self):
-        return "sacerevisiaestrainepisomalplasmid__compliance_projects__short_title"
+from collection.shared.search import CollectionQLSchema
 
 
 class SaCerevisiaeStrainQLSchema(CollectionQLSchema):
@@ -58,7 +39,5 @@ class SaCerevisiaeStrainQLSchema(CollectionQLSchema):
         "created_by",
         FieldCreated(),
         FieldLastChanged(),
-        FieldFormZProject(),
-        SaCerevisiaeStrainSearchFieldEpisomalPlasmidFormZProject(),
         "locations",
     ]

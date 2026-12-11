@@ -1,15 +1,13 @@
 from djangoql.schema import IntField
 
 from collection.models import CellLine, EColiStrain
-
-from ..shared.admin import (
+from collection.shared.admin import (
     FieldCreated,
-    FieldFormZProject,
     FieldLastChanged,
     FieldType,
     FieldUse,
 )
-from ..shared.search import CollectionQLSchema
+from collection.shared.search import CollectionQLSchema
 
 # Common fields
 
@@ -53,7 +51,6 @@ class VirusMammalianQLSchema(CollectionQLSchema):
             "created_by",
             FieldCreated(),
             FieldLastChanged(),
-            FieldFormZProject(),
             "locations",
         ]
         super().__init__(model)
@@ -92,7 +89,6 @@ class VirusInsectQLSchema(CollectionQLSchema):
             "created_by",
             FieldCreated(),
             FieldLastChanged(),
-            FieldFormZProject(),
             "locations",
         ]
         super().__init__(model)

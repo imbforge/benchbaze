@@ -5,7 +5,6 @@ from common.search import check_search_length
 
 from ..shared.admin import (
     FieldCreated,
-    FieldFormZProject,
     FieldLastChanged,
     FieldParent1,
     FieldParent2,
@@ -96,7 +95,6 @@ class WormStrainQLSchema(CollectionQLSchema):
             "created_by",
             FieldCreated(),
             FieldLastChanged(),
-            FieldFormZProject(),
             "locations",
         ]
         super().__init__(model)

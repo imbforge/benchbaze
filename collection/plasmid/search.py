@@ -1,11 +1,10 @@
-from ..shared.admin import (
+from collection.shared.admin import (
     FieldCreated,
-    FieldFormZProject,
     FieldLastChanged,
     FieldSequenceFeature,
     FieldUse,
 )
-from ..shared.search import CollectionQLSchema
+from collection.shared.search import CollectionQLSchema
 
 
 class PlasmidQLSchema(CollectionQLSchema):
@@ -28,7 +27,6 @@ class PlasmidQLSchema(CollectionQLSchema):
             FieldCreated(),
             FieldLastChanged(),
             FieldSequenceFeature(model=model),
-            FieldFormZProject(),
             "locations",
         ]
         super().__init__(model)
