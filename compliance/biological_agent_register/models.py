@@ -8,7 +8,10 @@ from common.actions import export_action_tsv, export_action_xlsx
 from common.filters import ContentTypeFilter
 from common.models import HistoryFieldMixin
 
-from .filters import InfectiousStatusFilter
+from .filters import (
+    BiologicalAgentCreatedDateFilter,
+    InfectiousStatusFilter,
+)
 
 
 class BiologicalAgentRegisterEntry(HistoryFieldMixin, models.Model):
@@ -151,6 +154,7 @@ class BiologicalAgentRegisterEntry(HistoryFieldMixin, models.Model):
         "sensitizing",
         "toxic",
         "risk_group",
+        BiologicalAgentCreatedDateFilter,
     ]
     _actions = [export_action_xlsx, export_action_tsv]
     _export_field_names = [
@@ -257,7 +261,7 @@ class BiologicalAgentRegisterEntry(HistoryFieldMixin, models.Model):
 
         return ""
 
-    infectious_formatted.short_description = "Infectious?"
+    infectious_formatted.short_description = "Infectious (HBV, HCV, HIV)?"
     infectious_formatted.field_type = infectious.get_internal_type()
     infectious_formatted.admin_order_field = infectious.get_attname()
 

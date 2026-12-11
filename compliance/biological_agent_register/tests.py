@@ -5,7 +5,10 @@ from django.test import TestCase
 from django.utils.safestring import SafeString
 
 from compliance.admin import BiologicalAgentRegisterEntryAdmin
-from compliance.biological_agent_register.filters import InfectiousStatusFilter
+from compliance.biological_agent_register.filters import (
+    BiologicalAgentCreatedDateFilter,
+    InfectiousStatusFilter,
+)
 from compliance.models import BiologicalAgentRegisterEntry
 
 
@@ -42,6 +45,19 @@ class BiologicalAgentRegisterEntryAdminTests(TestCase):
         infectious_filter.queryset(None, queryset)
 
         queryset.filter.assert_called_once_with(infectious="+")
+
+    def test_created_date_filter_is_not_applied_without_selection(self):
+        created_filter = BiologicalAgentCreatedDateFilter(
+            request=None,
+            params={},
+            model=BiologicalAgentRegisterEntry,
+            model_admin=self.model_admin,
+        )
+        queryset = Mock()
+
+        created_filter.queryset(None, queryset)
+
+        queryset.filter.assert_not_called()
 
     def test_add_view_fields_include_generic_relation_fields(self):
         fields = self.model_admin.get_fields(request=None, obj=None)
