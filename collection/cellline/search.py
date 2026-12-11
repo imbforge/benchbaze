@@ -2,7 +2,7 @@ from djangoql.schema import IntField, StrField
 
 from compliance.models import Project as FormZProject
 
-from collection.shared.admin import (
+from collection.shared.search import (
     FieldCreated,
     FieldEpisomalPlasmidM2M,
     FieldIntegratedPlasmidM2M,

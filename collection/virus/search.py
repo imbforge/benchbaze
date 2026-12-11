@@ -1,7 +1,7 @@
 from djangoql.schema import IntField
 
 from collection.models import CellLine, EColiStrain
-from collection.shared.admin import (
+from collection.shared.search import (
     FieldCreated,
     FieldLastChanged,
     FieldType,

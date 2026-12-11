@@ -1,9 +1,8 @@
 from django.db.models import Q
 from djangoql.schema import IntField, RelationField, StrField
 
-from common.search import check_search_length
-
-from ..shared.admin import (
+from collection.shared.search import (
+    CollectionQLSchema,
     FieldCreated,
     FieldLastChanged,
     FieldParent1,
@@ -12,7 +11,8 @@ from ..shared.admin import (
     FieldType,
     FieldUse,
 )
-from ..shared.search import CollectionQLSchema
+from common.search import check_search_length
+
 from .models import WormStrainAllele
 
 

@@ -1,4 +1,5 @@
-from collection.shared.admin import (
+from collection.shared.search import (
+    CollectionQLSchema,
     FieldCassettePlasmidM2M,
     FieldCreated,
     FieldEpisomalPlasmidM2M,
@@ -7,7 +8,6 @@ from collection.shared.admin import (
     FieldParent1,
     FieldParent2,
 )
-from collection.shared.search import CollectionQLSchema
 
 
 class ScPombeStrainQLSchema(CollectionQLSchema):

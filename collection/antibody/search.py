@@ -1,7 +1,7 @@
-from ..shared.admin import (
+from collection.shared.search import (
+    CollectionQLSchema,
     FieldApplication,
 )
-from ..shared.search import CollectionQLSchema
 
 
 class AntibodyQLSchema(CollectionQLSchema):

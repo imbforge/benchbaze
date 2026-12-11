@@ -16,8 +16,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.admin import GenericStackedInline
 from django.core.exceptions import PermissionDenied
 from django.core.files.base import ContentFile
-from django.db.models import CharField, Q, Value
-from django.db.models.functions import Coalesce, NullIf
+from django.db.models import CharField
 from django.forms import TextInput
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
@@ -25,7 +24,6 @@ from django.urls import re_path, reverse
 from django.utils import timezone
 from django.utils.html import format_html
 from djangoql.admin import DjangoQLSearchMixin
-from djangoql.schema import DateTimeField, IntField, StrField
 from guardian.admin import GuardedModelAdmin
 from guardian.admin import UserManage as GuardianUserManage
 from guardian.shortcuts import (
@@ -51,15 +49,9 @@ from common.admin import (
     save_history_fields,
 )
 from common.model_clone import CustomClonableModelAdmin
-from common.search import check_search_length
 from compliance.gmo_register.models import GmoRegisterEntry
 from compliance.models import (
     BiologicalAgentRegisterEntry,
-    SequenceFeature,
-    Species,
-)
-from compliance.models import (
-    Project as FormZProject,
 )
 
 from .forms import LocationCheckNumberInlineFormSet
@@ -615,179 +607,6 @@ class OptionalChoiceField(forms.MultiValueField):
         if not data_list:
             raise forms.ValidationError("Either a choice or a custom value is required")
         return data_list[0] or data_list[1]
-
-
-################################################
-#             Custom search options             #
-################################################
-
-
-class FieldType(StrField):
-    name = "type"
-    suggest_options = True
-
-    def get_lookup_name(self):
-        return "typ_e"
-
-    def _field_choices(self):
-        return self.model._meta.get_field("typ_e").choices
-
-
-class FieldUse(StrField):
-    name = "use"
-
-    def get_lookup_name(self):
-        return "us_e"
-
-
-class FieldLocation(StrField):
-    name = "location"
-
-    def get_lookup_name(self):
-        return "l_ocation"
-
-
-class FieldApplication(StrField):
-    name = "application"
-
-    def get_lookup_name(self):
-        return "a_pplication"
-
-
-class FieldCreated(DateTimeField):
-    name = "created_timestamp"
-
-    def get_lookup_name(self):
-        return "created_date_time"
-
-
-class FieldLastChanged(DateTimeField):
-    name = "last_changed_timestamp"
-
-    def get_lookup_name(self):
-        return "last_changed_date_time"
-
-
-class FieldIntegratedPlasmidM2M(IntField):
-    name = "integrated_plasmids_id"
-
-    def get_lookup_name(self):
-        return "integrated_plasmids__id"
-
-
-class FieldCassettePlasmidM2M(IntField):
-    name = "cassette_plasmids_id"
-
-    def get_lookup_name(self):
-        return "cassette_plasmids__id"
-
-
-class FieldEpisomalPlasmidM2M(IntField):
-    name = "episomal_plasmids_id"
-
-    def get_lookup_name(self):
-        return "episomal_plasmids__id"
-
-
-class FieldFormZProject(StrField):
-    name = "compliance_projects_title"
-    suggest_options = True
-
-    def get_options(self, search):
-        return FormZProject.objects.all().values_list("short_title", flat=True)
-
-    def get_lookup_name(self):
-        return "compliance_projects__short_title"
-
-
-class FieldSpecies(StrField):
-    def __init__(self, field_name, show_for_model, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.name = field_name
-        self.show_for_model = show_for_model
-
-    suggest_options = True
-    limit_options = 20
-
-    def get_options(self, search):
-        if default_option := check_search_length(search):
-            return default_option
-
-        # Build a unified name for species search, prioritizing latin_name,
-        # then common_name
-        options = list(
-            Species.objects.filter(**{self.show_for_model: True})
-            .annotate(
-                unified_name=Coalesce(
-                    NullIf("latin_name", Value("")),
-                    NullIf("common_name", Value("")),
-                    Value(""),
-                    output_field=CharField(),
-                )
-            )
-            .filter(unified_name__icontains=search)
-            .values_list("unified_name", flat=True)
-            .distinct()
-            .order_by("unified_name")[: self.limit_options + 1]
-        )
-        options = [option for option in options if option]
-
-        if len(options) > self.limit_options:
-            return options[: self.limit_options] + ["..."]
-        return options
-
-    def get_lookup_name(self):
-        return f"{self.name}__latin_name"
-
-    def get_lookup(self, path, operator, value):
-        op, invert = self.get_operator(operator)
-        value = self.get_lookup_value(value)
-
-        # Build lookup for both latin_name and common_name fields
-        base = "__".join(path + [self.name])
-        latin_lookup = f"{base}__latin_name{op}"
-        common_lookup = f"{base}__common_name{op}"
-
-        lookup = Q(**{latin_lookup: value}) | Q(**{common_lookup: value})
-
-        return ~lookup if invert else lookup
-
-
-class FieldParent1(IntField):
-    name = "parent_1_id"
-
-    def get_lookup_name(self):
-        return "parent_1__id"
-
-
-class FieldParent2(IntField):
-    name = "parent_2_id"
-
-    def get_lookup_name(self):
-        return "parent_2__id"
-
-
-class FieldSequenceFeature(StrField):
-    name = "sequence_features_name"
-    suggest_options = True
-    limit_options = 20
-
-    def get_options(self, search):
-        if default_option := check_search_length(search):
-            return default_option
-
-        options = list(
-            SequenceFeature.objects.filter(name__icontains=search).values_list(
-                "name", flat=True
-            )[: self.limit_options + 1]
-        )
-
-        if len(options) > self.limit_options:
-            return options[: self.limit_options] + ["..."]
-        return options
-
-    def get_lookup_name(self):
-        return "sequence_features__name"
 
 
 class LocationInlineBaseMixin(GenericStackedInline):

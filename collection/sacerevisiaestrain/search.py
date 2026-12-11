@@ -1,4 +1,5 @@
-from collection.shared.admin import (
+from collection.shared.search import (
+    CollectionQLSchema,
     FieldCassettePlasmidM2M,
     FieldCreated,
     FieldEpisomalPlasmidM2M,
@@ -8,7 +9,6 @@ from collection.shared.admin import (
     FieldParent2,
     FieldUse,
 )
-from collection.shared.search import CollectionQLSchema
 
 
 class SaCerevisiaeStrainQLSchema(CollectionQLSchema):

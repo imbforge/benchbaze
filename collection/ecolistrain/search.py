@@ -1,4 +1,4 @@
-from collection.shared.admin import (
+from collection.shared.search import (
     FieldCreated,
     FieldLastChanged,
     FieldUse,

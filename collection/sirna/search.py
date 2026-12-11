@@ -1,8 +1,8 @@
-from ..shared.admin import (
+from collection.shared.search import (
+    CollectionQLSchema,
     FieldCreated,
     FieldLastChanged,
 )
-from ..shared.search import CollectionQLSchema
 
 
 class SiRnaQLSchema(CollectionQLSchema):

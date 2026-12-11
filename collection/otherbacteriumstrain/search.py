@@ -1,10 +1,10 @@
-from collection.shared.admin import (
+from collection.shared.search import (
+    CollectionQLSchema,
     FieldCreated,
     FieldLastChanged,
     FieldSpecies,
     FieldUse,
 )
-from collection.shared.search import CollectionQLSchema
 
 
 class OtherBacteriumStrainQLSchema(CollectionQLSchema):

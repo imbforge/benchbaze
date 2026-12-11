@@ -8,12 +8,12 @@ from djangoql.parser import DjangoQLParser
 from djangoql.queryset import build_filter
 from djangoql.schema import StrField
 
-from ..shared.admin import (
+from collection.shared.search import (
+    CollectionQLSchema,
     FieldCreated,
     FieldLastChanged,
     FieldUse,
 )
-from ..shared.search import CollectionQLSchema
 
 
 class OligoSearchFieldSequence(StrField):

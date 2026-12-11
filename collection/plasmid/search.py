@@ -1,10 +1,10 @@
-from collection.shared.admin import (
+from collection.shared.search import (
+    CollectionQLSchema,
     FieldCreated,
     FieldLastChanged,
     FieldSequenceFeature,
     FieldUse,
 )
-from collection.shared.search import CollectionQLSchema
 
 
 class PlasmidQLSchema(CollectionQLSchema):
