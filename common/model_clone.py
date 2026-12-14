@@ -62,7 +62,7 @@ class CustomClonableModelAdmin(ClonableModelAdmin):
                 prefix = FormSet.get_default_prefix()
                 prefixes[prefix] = prefixes.get(prefix, 0) + 1
                 if prefixes[prefix] != 1 or not prefix:
-                    prefix = "{}-{}".format(prefix, prefixes[prefix])
+                    prefix = f"{prefix}-{prefixes[prefix]}"
 
                 request_files = request.FILES
 
@@ -87,7 +87,7 @@ class CustomClonableModelAdmin(ClonableModelAdmin):
                     for field in inlined_obj._meta.fields:
                         if isinstance(field, FileField) and field not in request_files:
                             value = field.value_from_object(inlined_obj)
-                            file_field_name = "{}-{}-{}".format(prefix, n, field.name)
+                            file_field_name = f"{prefix}-{n}-{field.name}"
                             request_files.setdefault(file_field_name, value)
 
                 formset = FormSet(
@@ -125,7 +125,7 @@ class CustomClonableModelAdmin(ClonableModelAdmin):
                 prefix = FormSet.get_default_prefix()
                 prefixes[prefix] = prefixes.get(prefix, 0) + 1
                 if prefixes[prefix] != 1 or not prefix:
-                    prefix = "{}-{}".format(prefix, prefixes[prefix])
+                    prefix = f"{prefix}-{prefixes[prefix]}"
                 initial = []
 
                 # Check if this is a GenericInlineModelAdmin (generic foreign key)
@@ -200,7 +200,7 @@ class CustomClonableModelAdmin(ClonableModelAdmin):
             inline_admin_formsets.append(inline_admin_formset)
             media = media + inline_admin_formset.media
 
-        title = "{} {}".format(self.clone_verbose_name, opts.verbose_name)
+        title = f"{self.clone_verbose_name} {opts.verbose_name}"
 
         context = {
             "title": title,
@@ -227,6 +227,15 @@ class CustomClonableModelAdmin(ClonableModelAdmin):
     def tweak_cloned_fields(self, fields):
         for f in self.clone_ignore_fields:
             fields.pop(f)
+
+        return fields
+
+    def tweak_cloned_inline_fields(self, prefix, fields):
+        fields = super().tweak_cloned_inline_fields(prefix, fields)
+
+        for inline_fields in fields:
+            for field_name in self.clone_ignore_fields:
+                inline_fields.pop(field_name, None)
 
         return fields
 
