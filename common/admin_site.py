@@ -12,9 +12,12 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.admin import GroupAdmin
 from django.contrib.auth.models import Group
 from django.core.files.storage import default_storage
+from django.db.models import Q
 from django.http import Http404, HttpResponse
 from django.urls import re_path
+from django.utils import timezone
 
+from announcements.models import SystemAnnouncement
 from approval.admin import ApprovalAdmin
 from approval.models import Approval
 from collection.admin import (
@@ -223,6 +226,22 @@ class OwnAdminSite(OrderAdminSite, ComplianceAdminSiteMixin, admin.AdminSite):
         response["Content-Type"] = mimetype
         response["X-Accel-Redirect"] = f"/{kwargs['root_path']}_secret/{url_path}"
         return response
+
+    def index(self, request, extra_context=None):
+        """Override the default index view to include system announcements in the context."""
+
+        now = timezone.now()
+        # Get all active announcements that are currently visible (i.e. started and not ended)
+        announcements = SystemAnnouncement.objects.filter(
+            Q(ends_at__isnull=True) | Q(ends_at__gte=now),
+            is_active=True,
+            starts_at__lte=now,
+        ).order_by("-starts_at")
+
+        extra_context = extra_context or {}
+        extra_context["system_announcements"] = announcements
+
+        return super().index(request, extra_context=extra_context)
 
 
 # Instantiate custom admin site

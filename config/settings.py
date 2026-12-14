@@ -16,6 +16,7 @@ SHARED_APPS = [
     "django.contrib.staticfiles",
     "django.contrib.auth",
     "adminactions",  # Added here to allow its post_migrate hook to complete safely
+    "announcements",
 ]
 
 TENANT_APPS = [
