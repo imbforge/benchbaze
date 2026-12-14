@@ -12,6 +12,7 @@ from openpyxl import Workbook
 
 from collection.oligo.models import Oligo
 from collection.otherbacteriumstrain.models import OtherBacteriumStrain
+from collection.shared.search import FieldSpecies
 from collection.shared.utilities import get_gmo_register_sequence_features
 from collection.wormstrain.models import WormStrain
 from common.actions import create_export_resource
@@ -191,6 +192,19 @@ class OrganismDestroyedDateFilterTests(SimpleTestCase):
         destroyed_filter.queryset(None, queryset)
 
         queryset.filter.assert_called_once_with(organism_destroyed_date__isnull=True)
+
+
+class FieldSpeciesQLFieldTests(SimpleTestCase):
+    def test_lookup_uses_latin_and_common_names(self):
+        field = FieldSpecies("organism", "show_for_cell_line")
+
+        lookup = field.get_lookup([], "~", "human")
+        lookup_text = str(lookup)
+
+        self.assertIn("organism__latin_name__icontains", lookup_text)
+        self.assertIn("organism__common_name__icontains", lookup_text)
+        self.assertNotIn("name_for_search", lookup_text)
+        self.assertEqual(field.get_lookup_name(), "organism__latin_name")
 
 
 class GmoRegisterEntryQLDateFieldTests(SimpleTestCase):
