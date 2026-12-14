@@ -226,7 +226,7 @@ class CustomClonableModelAdmin(ClonableModelAdmin):
 
     def tweak_cloned_fields(self, fields):
         for f in self.clone_ignore_fields:
-            fields.pop(f)
+            fields.pop(f, None)
 
         return fields
 

@@ -189,7 +189,7 @@ class Plasmid(
         },
         "dehydrate_methods": dict(),
     }
-    _clone_ignore_fields = ["map_dna", "destroyed_date", "sequence_features"]
+    _clone_ignore_fields = ["map_dna", "organism_destroyed_date", "sequence_features"]
     _obj_unmodifiable_fields = [
         "created_date_time",
         "created_approval_by_pi",
