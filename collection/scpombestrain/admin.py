@@ -14,7 +14,7 @@ from common.admin import (
     AddDocFileInlineMixin,
     DocFileInlineMixin,
 )
-from formz.models import GenTechMethod
+from compliance.models import GenTechMethod
 
 from .models import (
     ScPombeStrainDoc,
