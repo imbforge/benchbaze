@@ -16,13 +16,14 @@ const TYPE_COLOUR_MAP = {
   processed_only: "#4c72b0",
 };
 
+const 
 export const SEQUENCE_FEATURE_BASE_API_URL = "/api/compliance/sequencefeature/";
 export const SEQUENCE_FEATURE_OPTIONS_API_URL = `${SEQUENCE_FEATURE_BASE_API_URL}autocomplete/`;
 export const SEQUENCE_FEATURE_DETAILS_API_URL = (id) =>
   `${SEQUENCE_FEATURE_BASE_API_URL}${id}/`;
 export const SEQUENCE_FEATURE_DETAILS_FRONTEND_URL = (id) =>
-  `/formz/sequencefeature/${id}/change/`;
-export const SEQUENCE_FEATURE_ADD_URL = "/formz/sequencefeature/add/";
+  `/compliance/sequencefeature/${id}/change/`;
+export const SEQUENCE_FEATURE_ADD_URL = "/compliance/sequencefeature/add/";
 
 function normalizeFileFormat(fileFormat) {
   return String(fileFormat || "").toLowerCase();
