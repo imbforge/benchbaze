@@ -249,19 +249,6 @@ class Plasmid(
     def __str__(self):
         return f"{self.id} - {self.name}"
 
-    def save(
-        self, force_insert=False, force_update=False, using=None, update_fields=None
-    ):
-        # If a plasmid is kept exclusively as a purified stock and a destroyed
-        # date is not set, automatically set it
-        tenant = get_current_tenant()
-        if tenant.plasmid_storage_type == "plasmid" and not self.destroyed_date:
-            self.destroyed_date = datetime.now().date() + timedelta(
-                days=random.randint(7, 21)
-            )
-
-        super().save(force_insert, force_update, using, update_fields)
-
     def get_gmo_register_destroyed_date(self, organism_created_date):
         tenant = get_current_tenant()
         if tenant.plasmid_storage_type != "plasmid":
