@@ -102,8 +102,9 @@ class CellLineModelTest(FastTenantTestCase):
         self.assertIsNone(cl.organism)
 
     def test_zkbs_cell_line_nullable(self):
-        cl = _make_cellline(self.user, name="NoZkbs", zkbs_cell_line=None)
-        self.assertIsNone(cl.zkbs_cell_line)
+        cl = _make_cellline(self.user, name="NoZkbs")
+        entry = cl.gmo_register_entry.create()
+        self.assertIsNone(entry.zkbs_cell_line)
 
     def test_parental_line_nullable(self):
         cl = _make_cellline(self.user, name="NoParent", parental_line=None)
@@ -212,7 +213,6 @@ class CellLineModelTest(FastTenantTestCase):
         relation = CellLineEpisomalPlasmid.objects.create(
             cell_line=self.cl,
             plasmid=plasmid,
-            created_date="2026-01-01",
         )
 
         self.assertEqual(relation.gmo_register_sequence_features.count(), 0)

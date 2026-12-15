@@ -32,7 +32,6 @@ TENANT_APPS = [
     "purchasing",
     "guardian",
     "background_task",
-    "formz",
     "approval",
     "common",
     "mozilla_django_oidc",

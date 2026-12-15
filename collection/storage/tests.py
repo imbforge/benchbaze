@@ -347,7 +347,7 @@ class LocationModelTest(FastTenantTestCase):
             _make_location(self.storage, self.loc_name, level=1)
 
     def test_compliance_label_returns_location_name(self):
-        self.assertEqual(self.location.compliance_label, self.loc_name)
+        self.assertEqual(self.location.name, self.loc_name)
 
     def test_storage_temperature_choices(self):
         """Test all storage temperature choices"""

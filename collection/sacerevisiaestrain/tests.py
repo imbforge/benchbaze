@@ -13,6 +13,7 @@ from django_tenants.test.cases import FastTenantTestCase
 from rest_framework import status
 from rest_framework.test import APITestCase
 
+from compliance.models import GenTechMethod
 from tenants.utils import TenantAPIClient
 
 from .admin import SaCerevisiaeStrainEpisomalPlasmidInline
@@ -50,8 +51,12 @@ class SaCerevisiaeStrainEpisomalPlasmidModelTests(SimpleTestCase):
         )
 
 
-class EpisomalPlasmidInlineRenderingTests(SimpleTestCase):
+class EpisomalPlasmidInlineRenderingTests(FastTenantTestCase):
     def setUp(self):
+        super().setUp()
+        GenTechMethod.objects.create(
+            english_name="transformation", german_name="Transformation"
+        )
         self.request = RequestFactory().get("/")
         self.request.user = Mock()
         self.request.user.has_perm.return_value = True
@@ -147,7 +152,6 @@ class EpisomalPlasmidInlineRenderingTests(SimpleTestCase):
                 "plasmid",
                 "gmo_projects",
                 "gmo_risk_group",
-                "gmo_organism_created_date",
             },
             formset.forms[0].errors,
         )
