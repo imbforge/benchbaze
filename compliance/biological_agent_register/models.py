@@ -230,21 +230,27 @@ class BiologicalAgentRegisterEntry(HistoryFieldMixin, models.Model):
         return f"{type(self.content_object).__name__} | {self.content_object}"
 
     def content_object_formatted_text(self):
-        return getattr(
+        if self.content_object is None:
+            return ""
+        formatted = getattr(
             self.content_object,
             "name_for_compliance_text",
-            lambda: self.content_object,
+            self.content_object,
         )
+        return formatted() if callable(formatted) else formatted
 
     content_object_formatted_text.short_description = "Agent"
     content_object_formatted_text.field_type = "CharField"
 
     def content_object_formatted_link(self):
-        return getattr(
+        if self.content_object is None:
+            return ""
+        formatted = getattr(
             self.content_object,
             "name_for_compliance_link",
-            lambda: self.content_object,
+            self.content_object,
         )
+        return formatted() if callable(formatted) else formatted
 
     content_object_formatted_link.short_description = "Agent"
     content_object_formatted_link.field_type = "ForeignKey"

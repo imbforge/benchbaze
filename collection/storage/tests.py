@@ -30,7 +30,17 @@ def _make_storage(model_class=None, **kwargs):
     global _STORAGE_MODEL_COUNTER
     if model_class is None:
         model_classes = [Inhibitor, Plasmid, Antibody, CellLine]
-        model_class = model_classes[_STORAGE_MODEL_COUNTER % len(model_classes)]
+        for offset in range(len(model_classes)):
+            candidate = model_classes[
+                (_STORAGE_MODEL_COUNTER + offset) % len(model_classes)
+            ]
+            if not Storage.objects.filter(
+                collection=ContentType.objects.get_for_model(candidate)
+            ).exists():
+                model_class = candidate
+                break
+        if model_class is None:
+            model_class = model_classes[_STORAGE_MODEL_COUNTER % len(model_classes)]
         _STORAGE_MODEL_COUNTER += 1
     ct = ContentType.objects.get_for_model(model_class)
     defaults = {"collection": ct}

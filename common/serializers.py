@@ -1,6 +1,7 @@
 from django.contrib.admin.models import LogEntry
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
+from django.core.exceptions import ObjectDoesNotExist
 from rest_framework import serializers
 
 User = get_user_model()
@@ -44,6 +45,7 @@ class UserSerializer(serializers.HyperlinkedModelSerializer):
             "first_name",
             "last_name",
             "is_active",
+            "is_superuser",
             "representation",
         )
         read_only_fields = (
@@ -69,6 +71,7 @@ class UserLoggedSerializer(UserSerializer):
             "first_name",
             "last_name",
             "is_active",
+            "is_superuser",
             "representation",
             "theme",
             "primary_colour",
@@ -86,6 +89,8 @@ class UserLoggedSerializer(UserSerializer):
 class LogEntrySerializer(serializers.ModelSerializer):
     representation = serializers.SerializerMethodField()
     id = serializers.SerializerMethodField()
+    user_id = serializers.IntegerField(read_only=True)
+    content_type_id = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = LogEntry
@@ -94,19 +99,17 @@ class LogEntrySerializer(serializers.ModelSerializer):
             "representation",
             "action_flag",
             "user",
+            "user_id",
             "content_type",
+            "content_type_id",
             "action_time",
         ]
 
     def get_representation(self, obj):
         try:
             edited_object = obj.get_edited_object()
-            return getattr(
-                edited_object,
-                getattr(edited_object, "_representation_field", ""),
-                obj.object_repr,
-            )
-        except:
+            return str(edited_object)
+        except (AttributeError, ObjectDoesNotExist, TypeError, ValueError):
             return obj.object_repr
 
     def get_id(self, obj):
@@ -125,6 +128,7 @@ class NavigationSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "app_label",
+            "model",
             "app_verbose_name",
             "model_class_name",
             "model_verbose_name",
