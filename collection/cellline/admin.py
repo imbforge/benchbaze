@@ -85,7 +85,7 @@ class AddCellLineDocInline(AddDocFileInlineMixin):
 
 
 class CellLineEpisomalPlasmidInline(ComplianceRelatedInlineAdminMixin):
-    autocomplete_fields = ["plasmid", "compliance_projects"]
+    autocomplete_fields = ["plasmid"]
     model = CellLineEpisomalPlasmid
     gmo_gentech_methods_default = "transfection"
     verbose_name_plural = mark_safe(
@@ -124,7 +124,10 @@ class CellLineVirusTransientInline(ComplianceRelatedInlineAdminMixin):
     extra = 0
     model = CellLineVirusTransient
     gmo_gentech_methods_default = "transduction"
-    autocomplete_fields = ["virus_mammalian", "virus_insect", "compliance_projects"]
+    autocomplete_fields = [
+        "virus_mammalian",
+        "virus_insect",
+    ]
     fields = [
         ("virus_mammalian", "virus_insect"),
     ]

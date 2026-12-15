@@ -61,34 +61,6 @@ from collection.models import (
 from collection.models import LocationName as CollectionLocationName
 from collection.models import Storage as CollectionStorage
 from compliance.gmo_register.mixins import ComplianceAdminSiteMixin
-from formz.admin import (
-    GenTechMethodAdmin,
-    NucleicAcidPurityAdmin,
-    NucleicAcidRiskAdmin,
-    SequenceFeatureAdmin,
-    SpeciesAdmin,
-    ZkbsCellLineAdmin,
-    ZkbsOncogeneAdmin,
-    ZkbsPlasmidAdmin,
-)
-from formz.admin import (
-    HeaderAdmin as FormZHeaderAdmin,
-)
-from formz.admin import (
-    ProjectAdmin as FormZProjectAdmin,
-)
-from formz.models import (
-    GenTechMethod,
-    NucleicAcidPurity,
-    NucleicAcidRisk,
-    SequenceFeature,
-    Species,
-    ZkbsCellLine,
-    ZkbsOncogene,
-    ZkbsPlasmid,
-)
-from formz.models import Header as FormZHeader
-from formz.models import Project as FormZProject
 from purchasing.admin import (
     CostUnitAdmin,
     GhsSymbolAdmin,
@@ -251,17 +223,6 @@ admin_site.disable_action("delete_selected")
 
 admin_site.register(Group, GroupAdmin)
 admin_site.register(User, OwnUserAdmin)
-
-admin_site.register(NucleicAcidPurity, NucleicAcidPurityAdmin)
-admin_site.register(NucleicAcidRisk, NucleicAcidRiskAdmin)
-admin_site.register(GenTechMethod, GenTechMethodAdmin)
-admin_site.register(FormZProject, FormZProjectAdmin)
-admin_site.register(SequenceFeature, SequenceFeatureAdmin)
-admin_site.register(FormZHeader, FormZHeaderAdmin)
-admin_site.register(ZkbsPlasmid, ZkbsPlasmidAdmin)
-admin_site.register(ZkbsOncogene, ZkbsOncogeneAdmin)
-admin_site.register(ZkbsCellLine, ZkbsCellLineAdmin)
-admin_site.register(Species, SpeciesAdmin)
 
 admin_site.register(Task, TaskAdmin)
 admin_site.register(CompletedTask, CompletedTaskAdmin)

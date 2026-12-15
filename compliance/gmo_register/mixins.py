@@ -24,7 +24,7 @@ class ComplianceAdminSiteMixin:
                 name="compliance_gmoregisterentry_formblattz",
             ),
             re_path(
-                r"^formz/(?P<model_name>.*)/upload_zkbs_excel_file$",
+                r"^compliance/(?P<model_name>.*)/upload_zkbs_excel_file$",
                 self.admin_view(self.upload_zkbs_excel_file_view),
             ),
         ]

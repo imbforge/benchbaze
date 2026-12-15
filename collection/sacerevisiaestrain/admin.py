@@ -24,7 +24,9 @@ from .search import SaCerevisiaeStrainQLSchema
 
 
 class SaCerevisiaeStrainEpisomalPlasmidInline(ComplianceRelatedInlineAdminMixin):
-    autocomplete_fields = ["plasmid", "compliance_projects"]
+    autocomplete_fields = [
+        "plasmid",
+    ]
     model = SaCerevisiaeStrainEpisomalPlasmid
     gmo_gentech_methods_default = "transformation"
     verbose_name_plural = mark_safe(

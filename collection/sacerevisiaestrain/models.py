@@ -10,7 +10,6 @@ from collection.shared.models import (
     ApprovalFieldsMixin,
     BaseCollectionModel,
     CommonCollectionModelPropertiesMixin,
-    FormZFieldsMixin,
     GetNameBioagentRegisterRelatedMixin,
     GmoRegisterMixin,
     HistoryPlasmidsFieldsMixin,
@@ -52,7 +51,6 @@ class SaCerevisiaeStrain(
     NameUniqueCheckMixin,
     ZebraLabelFieldsMixin,
     CommonCollectionModelPropertiesMixin,
-    FormZFieldsMixin,
     GmoRegisterMixin,
     HistoryPlasmidsFieldsMixin,
     LocationMixin,
@@ -145,9 +143,6 @@ class SaCerevisiaeStrain(
         "history_cassette_plasmids": "collection.Plasmid",
         "history_episomal_plasmids": "collection.Plasmid",
         "history_all_plasmids_in_stocked_strain": "collection.Plasmid",
-        "history_compliance_projects": "compliance.Project",
-        "history_compliance_gentech_methods": "compliance.GenTechMethod",
-        "history_sequence_features": "compliance.SequenceFeature",
         "history_documents": "collection.SaCerevisiaeStrainDoc",
         "history_locations": "collection.LocationItem",
     }
@@ -219,7 +214,6 @@ class SaCerevisiaeStrain(
             )
         },
     }
-    _show_formz = True
     _show_plasmids_in_model = True
     _storage_requires_species = "Saccharomyces cerevisiae"
     _autocomplete_fields = [
@@ -227,9 +221,6 @@ class SaCerevisiaeStrain(
         "parent_2",
         "integrated_plasmids",
         "cassette_plasmids",
-        "compliance_projects",
-        "compliance_gentech_methods",
-        "sequence_features",
     ]
     _obj_specific_fields = [
         "name",
@@ -251,11 +242,6 @@ class SaCerevisiaeStrain(
         "us_e",
         "note",
         "reference",
-        "compliance_projects",
-        "compliance_risk_group",
-        "compliance_gentech_methods",
-        "sequence_features",
-        "destroyed_date",
     ]
     _obj_unmodifiable_fields = [
         "created_date_time",
@@ -263,18 +249,6 @@ class SaCerevisiaeStrain(
         "last_changed_date_time",
         "last_changed_approval_by_pi",
         "created_by",
-    ]
-    _add_view_fieldsets = [
-        [
-            None,
-            {"fields": _obj_specific_fields[:19]},
-        ],
-    ]
-    _change_view_fieldsets = [
-        [
-            None,
-            {"fields": _obj_specific_fields[:19] + _obj_unmodifiable_fields},
-        ],
     ]
     _bioagent_register_entry_default_category = "microorganism"
 
@@ -371,13 +345,6 @@ class SaCerevisiaeStrainEpisomalPlasmid(
         "this strain with an episomal plasmid",
         default=False,
     )
-    compliance_projects = models.ManyToManyField(
-        "compliance.Project",
-        related_name="cerevisiae_episomal_plasmid_projects",
-        blank=True,
-    )
-    created_date = models.DateField("created", blank=True, null=True)
-    destroyed_date = models.DateField("destroyed", blank=True, null=True)
 
     _gmo_register_entry_fields = [
         "projects",

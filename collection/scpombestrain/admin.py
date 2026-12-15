@@ -14,7 +14,7 @@ from common.admin import (
     AddDocFileInlineMixin,
     DocFileInlineMixin,
 )
-from formz.models import GenTechMethod
+from compliance.models import GenTechMethod
 
 from .models import (
     ScPombeStrainDoc,
@@ -24,7 +24,9 @@ from .search import ScPombeStrainQLSchema
 
 
 class ScPombeStrainEpisomalPlasmidInline(ComplianceRelatedInlineAdminMixin):
-    autocomplete_fields = ["plasmid", "compliance_projects"]
+    autocomplete_fields = [
+        "plasmid",
+    ]
     model = ScPombeStrainEpisomalPlasmid
     gmo_gentech_methods_default = "transformation"
     verbose_name_plural = mark_safe(

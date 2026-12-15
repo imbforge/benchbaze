@@ -1,6 +1,7 @@
 import base64
 import os
 from io import BytesIO, StringIO
+from typing import ClassVar
 from urllib.parse import urlencode
 
 from Bio import SeqIO
@@ -27,7 +28,6 @@ from collection.storage.models import Location
 from common.actions import export_action_tsv, export_action_xlsx
 from common.models import HistoryFieldMixin, SaveWithoutHistoricalRecordMixin
 from common.utilities import get_obj_admin_change_url
-from compliance.gmo_register.actions import formz_as_html
 
 from .actions import create_n0jtt_zebra_label
 
@@ -179,73 +179,21 @@ class HistoryPlasmidsFieldsMixin(models.Model):
     )
 
 
-class FormZFieldsMixin(models.Model):
-    """Common FormZ fields"""
+class GmoRegisterMixin(models.Model):
+    """Mixin for models that have a gmo register entry"""
 
     class Meta:
         abstract = True
 
     _compliance_enable = True
 
-    # Fields
-    compliance_projects = models.ManyToManyField(
-        "compliance.Project",
-        verbose_name="projects",
-        related_name="%(class)s_compliance_projects",
-        blank=False,
-    )
-    compliance_risk_group = models.PositiveSmallIntegerField(
-        "risk group", choices=((1, 1), (2, 2)), blank=False, null=True
-    )
-    compliance_gentech_methods = models.ManyToManyField(
-        "compliance.GenTechMethod",
-        verbose_name="genTech methods",
-        help_text="The genetic method(s) used to create this record",
-        related_name="%(class)s_gentech_methods",
-        blank=True,
-    )
-    sequence_features = models.ManyToManyField(
-        "compliance.SequenceFeature",
-        verbose_name="sequence features",
-        help_text="Use only when a feature is not present in the chosen plasmid(s), if any. "
-        "Searching against the aliases of a feature is case-sensitive. "
-        '<a href="/compliance/sequencefeature/" target="_blank">View all/Change</a>',
-        related_name="%(class)s_sequence_features",
-        blank=True,
-    )
-    destroyed_date = models.DateField("destroyed", blank=True, null=True)
-
-    history_compliance_projects = ArrayField(
-        models.PositiveIntegerField(),
-        verbose_name="formZ projects",
-        blank=True,
-        null=True,
-        default=list,
-    )
-    history_compliance_gentech_methods = ArrayField(
-        models.PositiveIntegerField(),
-        verbose_name="genTech methods",
-        blank=True,
-        null=True,
-        default=list,
-    )
-    history_sequence_features = ArrayField(
-        models.PositiveIntegerField(),
-        verbose_name="formz elements",
-        blank=True,
-        null=True,
-        default=list,
-    )
-
     gmo_register_entry = GenericRelation(
         "compliance.GmoRegisterEntry",
         verbose_name="gmo register entry",
         related_query_name="%(class)s",
-        blank=True,
     )
 
     # Static properties
-    _show_formz = True
     _actions = []
     _bioagent_register_entry_fields = [
         "agent_category",
@@ -318,11 +266,8 @@ class FormZFieldsMixin(models.Model):
 
     @property
     def gmo_register_sequence_features(self):
+        """Return the sequence features for this GMO register entry."""
         return get_gmo_register_sequence_features(self.gmo_register_objects)
-
-    @property
-    def show_formz(self):
-        return self._show_formz
 
     @property
     def name_for_compliance_link(self):
@@ -340,12 +285,6 @@ class FormZFieldsMixin(models.Model):
         """Return the pretty name of the object for compliance"""
 
         return f"{capfirst(self._meta.verbose_name)} [{self}]"
-
-
-class GmoRegisterMixin:
-    @property
-    def gmo_register_sequence_features(self):
-        return get_gmo_register_sequence_features(self.gmo_register_objects)
 
 
 class InfoSheetMaxSizeMixin:
@@ -667,6 +606,34 @@ class AggregateVariableModelMeta(ModelBase):
             # Use dict.fromkeys to remove duplicates while preserving the order
             setattr(cls, var_name, list(dict.fromkeys(raw_collection)))
 
+        # If the class is abstract, don't set the fieldsets,
+        # as they will be set in the concrete subclass
+        if cls._meta.abstract:
+            return cls
+
+        # Set the fieldsets for the add and change views
+        obj_specific_fields = cls._obj_specific_fields
+        obj_unmodifiable_fields = cls._obj_unmodifiable_fields
+
+        if "_add_view_fieldsets" not in attrs:
+            cls._add_view_fieldsets = [
+                [None, {"fields": obj_specific_fields.copy()}],
+            ]
+
+        if "_change_view_fieldsets" not in attrs:
+            cls._change_view_fieldsets = [
+                [
+                    None,
+                    {"fields": obj_specific_fields},
+                ],
+                [
+                    "Metadata",
+                    {
+                        "fields": obj_unmodifiable_fields,
+                    },
+                ],
+            ]
+
         return cls
 
 
@@ -682,8 +649,10 @@ class BaseCollectionModel(
     class Meta:
         abstract = True
 
-    _actions = [export_action_xlsx, export_action_tsv]
-    _is_guarded_model = False
+    _actions: ClassVar[list] = [export_action_xlsx, export_action_tsv]
+    _is_guarded_model: bool = False
+    _obj_specific_fields: ClassVar[list[str]] = []
+    _obj_unmodifiable_fields: ClassVar[list[str]] = []
 
     def clean(self):
         """Enhanced clean method to call all methods starting with 'clean_field_'"""

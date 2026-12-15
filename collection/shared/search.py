@@ -16,7 +16,7 @@ from common.search import (
     check_search_length,
 )
 from compliance.models import (
-    Project as FormZProject,
+    Project as ComplianceProject,
 )
 from compliance.models import (
     SequenceFeature,
@@ -91,12 +91,12 @@ class FieldEpisomalPlasmidM2M(IntField):
         return "episomal_plasmids__id"
 
 
-class FieldFormZProject(StrField):
+class FieldComplianceProject(StrField):
     name = "compliance_projects_title"
     suggest_options = True
 
     def get_options(self, search):
-        return FormZProject.objects.all().values_list("short_title", flat=True)
+        return ComplianceProject.objects.all().values_list("short_title", flat=True)
 
     def get_lookup_name(self):
         return "compliance_projects__short_title"

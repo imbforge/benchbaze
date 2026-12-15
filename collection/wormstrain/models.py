@@ -9,7 +9,6 @@ from collection.shared.models import (
     ApprovalFieldsMixin,
     BaseCollectionModel,
     CommonCollectionModelPropertiesMixin,
-    FormZFieldsMixin,
     GmoRegisterMixin,
     HistoryDocFieldMixin,
     LocationMixin,
@@ -119,7 +118,7 @@ class WormStrainAllele(
 
     history_sequence_features = ArrayField(
         models.PositiveIntegerField(),
-        verbose_name="formz elements",
+        verbose_name="sequence features",
         blank=True,
         null=True,
         default=list,
@@ -196,7 +195,6 @@ class WormStrainAllele(
             "type_custom_field": lambda obj: obj.get_typ_e_display(),
         },
     }
-    _show_formz = False
     _show_plasmids_in_model = True
     _obj_specific_fields = [
         "lab_identifier",
@@ -273,7 +271,6 @@ class WormStrain(
     NameUniqueCheckMixin,
     ZebraLabelFieldsMixin,
     CommonCollectionModelPropertiesMixin,
-    FormZFieldsMixin,
     GmoRegisterMixin,
     HistoryDocFieldMixin,
     LocationMixin,
@@ -390,9 +387,6 @@ class WormStrain(
     _history_array_fields = {
         "history_integrated_dna_plasmids": "collection.Plasmid",
         "history_integrated_dna_oligos": "collection.Oligo",
-        "history_compliance_projects": "compliance.Project",
-        "history_compliance_gentech_methods": "compliance.GenTechMethod",
-        "history_sequence_features": "compliance.SequenceFeature",
         "history_genotyping_oligos": "collection.Oligo",
         "history_documents": "collection.WormStrainDoc",
         "history_alleles": "collection.WormStrainAllele",
@@ -455,14 +449,10 @@ class WormStrain(
         "created_by",
         "approval_formatted",
     ]
-    _show_formz = True
     _show_plasmids_in_model = True
     _autocomplete_fields = [
         "parent_1",
         "parent_2",
-        "compliance_projects",
-        "compliance_gentech_methods",
-        "sequence_features",
         "alleles",
         "integrated_dna_plasmids",
         "integrated_dna_oligos",
@@ -489,11 +479,6 @@ class WormStrain(
         "location_freezer1",
         "location_freezer2",
         "location_backup",
-        "compliance_projects",
-        "compliance_risk_group",
-        "compliance_gentech_methods",
-        "sequence_features",
-        "destroyed_date",
     ]
     _obj_unmodifiable_fields = [
         "created_date_time",
@@ -521,7 +506,7 @@ class WormStrain(
     _change_view_fieldsets = [
         [
             None,
-            {"fields": _obj_specific_fields[:15] + _obj_unmodifiable_fields},
+            {"fields": _obj_specific_fields[:15]},
         ],
         [
             "Integrated DNA",
@@ -533,6 +518,7 @@ class WormStrain(
             "Location",
             {"fields": _obj_specific_fields[18:21]},
         ],
+        ["Metadata", {"fields": _obj_unmodifiable_fields}],
     ]
     _bioagent_register_entry_default_category = "animal_plant"
 

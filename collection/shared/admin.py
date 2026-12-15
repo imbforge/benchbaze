@@ -176,7 +176,6 @@ class CollectionBaseAdmin(
         self.show_plasmids_in_model = getattr(model, "_show_plasmids_in_model", False)
         self.is_guarded_model = getattr(model, "_is_guarded_model", False)
         self.set_readonly_fields = getattr(model, "_set_readonly_fields", [])
-        self.show_formz = getattr(model, "_show_formz", False)
         self.autocomplete_fields = getattr(model, "_autocomplete_fields", [])
         self.clone_ignore_fields = getattr(model, "_clone_ignore_fields", [])
         self.actions = getattr(model, "_actions", [])
@@ -381,14 +380,13 @@ class CollectionUserProtectionAdmin(CollectionBaseAdmin):
                 "show_disapprove": (
                     True if request.user.is_approval_manager else False
                 ),
-                "show_formz": self.show_formz,
             }
         )
 
         # Set fieldsets
         change_view_fieldsets = self.change_view_fieldsets.copy()
         # For approval view, uncollapse GMO REGISTER section
-        if request.GET.get("_approval", "") and self.show_formz:
+        if request.GET.get("_approval", ""):
             compliance_idx = next(
                 filter(
                     lambda f: f[1][0] == "GMO REGISTER",

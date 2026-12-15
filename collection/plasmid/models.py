@@ -7,18 +7,16 @@ from django.db import models
 from django_tenants.utils import get_current_tenant
 from import_export.fields import Field
 
-from common.models import DocFileMixin, DownloadFileNameMixin
-
-from ..shared.models import (
+from collection.shared.models import (
     ApprovalFieldsMixin,
     BaseCollectionModel,
     CommonCollectionModelPropertiesMixin,
-    FormZFieldsMixin,
     GmoRegisterMixin,
     LocationMixin,
     MapFileCheckPropertiesMixin,
     ZebraLabelFieldsMixin,
 )
+from common.models import DocFileMixin, DownloadFileNameMixin
 
 FILE_SIZE_LIMIT_MB = getattr(settings, "FILE_SIZE_LIMIT_MB", 2)
 PLASMID_STORAGE_TYPE_CHOICES = (
@@ -46,7 +44,6 @@ class Plasmid(
     ZebraLabelFieldsMixin,
     DownloadFileNameMixin,
     CommonCollectionModelPropertiesMixin,
-    FormZFieldsMixin,
     GmoRegisterMixin,
     LocationMixin,
     MapFileCheckPropertiesMixin,
@@ -93,29 +90,7 @@ class Plasmid(
         upload_to=_model_upload_to + "map_dna/",
         blank=True,
     )
-    vector_zkbs = models.ForeignKey(
-        "compliance.ZkbsPlasmid",
-        verbose_name="ZKBS database vector",
-        on_delete=models.PROTECT,
-        blank=False,
-        null=True,
-        help_text="The backbone of the plasmid, from the ZKBS database. If not applicable, "
-        'choose none. <a href="/compliance/zkbsplasmid/" target="_blank">View all</a>',
-    )
-    compliance_ecoli_strains = models.ManyToManyField(
-        "EColiStrain",
-        verbose_name="e. coli strains",
-        related_name="%(class)s_ecoli_strains",
-        blank=False,
-    )
 
-    history_compliance_ecoli_strains = ArrayField(
-        models.PositiveIntegerField(),
-        verbose_name="e. coli strains",
-        blank=True,
-        null=True,
-        default=list,
-    )
     history_documents = ArrayField(
         models.PositiveIntegerField(),
         verbose_name="documents",
@@ -129,10 +104,6 @@ class Plasmid(
     _show_in_frontend = True
     _is_guarded_model = True
     _history_array_fields = {
-        "history_compliance_projects": "compliance.Project",
-        "history_compliance_gentech_methods": "compliance.GenTechMethod",
-        "history_sequence_features": "compliance.SequenceFeature",
-        "history_compliance_ecoli_strains": "collection.EColiStrain",
         "history_documents": "collection.PlasmidDoc",
         "history_locations": "collection.LocationItem",
     }
@@ -140,7 +111,6 @@ class Plasmid(
         ApprovalFieldsMixin._history_view_ignore_fields
         + BaseCollectionModel._history_view_ignore_fields
     )
-    _show_formz = True
     german_name = "Plasmid"
     _representation_field = "name"
     _list_display_links = ["id"]
@@ -158,11 +128,6 @@ class Plasmid(
     ]
     _autocomplete_fields = [
         "parent_vector",
-        "compliance_projects",
-        "sequence_features",
-        "vector_zkbs",
-        "compliance_ecoli_strains",
-        "compliance_gentech_methods",
     ]
     _export_field_names = [
         "id",
@@ -209,29 +174,6 @@ class Plasmid(
         "reference",
         "storage_type",
         "map_dna",
-        "compliance_projects",
-        "compliance_risk_group",
-        "vector_zkbs",
-        "compliance_gentech_methods",
-        "sequence_features",
-        "compliance_ecoli_strains",
-        "destroyed_date",
-    ]
-    compliance_projects_idx = _obj_specific_fields.index("compliance_projects")
-    _add_view_fieldsets = [
-        [
-            None,
-            {"fields": _obj_specific_fields[:compliance_projects_idx]},
-        ],
-    ]
-    _change_view_fieldsets = [
-        [
-            None,
-            {
-                "fields": _obj_specific_fields[:compliance_projects_idx]
-                + _obj_unmodifiable_fields
-            },
-        ],
     ]
     _bioagent_register_entry_default_category = "microorganism"
     _gmo_register_entry_fields = [
