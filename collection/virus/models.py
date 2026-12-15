@@ -180,7 +180,7 @@ class VirusBase(
             species.virus_helper = self.helper_cellline
         else:
             species = Species(
-                common_name=self.get_type(), risk_group=self.compliance_risk_group
+                common_name=self.get_type(), risk_group=self.gmo_register_risk_group
             )
 
         return species

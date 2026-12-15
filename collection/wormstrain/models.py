@@ -588,7 +588,7 @@ class WormStrain(
     def gmo_register_species(self):
         species = Species(
             latin_name=self.get_organism_display(),
-            risk_group=self.compliance_risk_group,
+            risk_group=self.gmo_register_risk_group,
         )
         return species
 

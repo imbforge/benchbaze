@@ -219,19 +219,33 @@ class GmoRegisterMixin(models.Model):
 
     @property
     def gmo_register_locations(self):
-        location_items = list(self.locations.select_related("location__name"))
-        if location_items:
-            return [item.compliance_label for item in location_items]
+        """Returns the locations for this GMO register entry,
+        either from the parent object,
+        or from the locations field,
+        or from the model's storage locations
+        """
 
-        return list(
-            self.__class__.get_model_locations()
-            .values_list("name__name", flat=True)
-            .distinct()
-        )
+        parent = getattr(self, "parent_collection_object", None)
+        if parent is not None:
+            return parent.gmo_register_locations
+
+        locations = getattr(self, "locations", None)
+        if locations is not None:
+            location_items = list(locations.select_related("location__name"))
+            if location_items:
+                return [item.compliance_label for item in location_items]
+
+        get_model_locations = getattr(self.__class__, "get_model_locations", None)
+        if get_model_locations is not None:
+            return list(
+                get_model_locations().values_list("name__name", flat=True).distinct()
+            )
+
+        return []
 
     @property
     def gmo_register_s2(self):
-        return getattr(self, "s2_work", False) or self.compliance_risk_group == 2
+        return getattr(self, "s2_work", False) or self.gmo_register_risk_group == 2
 
     @property
     def gmo_register_s2_plasmids(self):
