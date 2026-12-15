@@ -138,7 +138,7 @@ class CellLineVirusTransientInline(ComplianceRelatedInlineAdminMixin):
         if (
             obj is not None
             and not obj.viruses_transient.filter(
-                compliance_projects__safety_level__gt=1
+                gmo_register_entry__projects__safety_level__gt=1
             ).exists()
         ):
             self.classes = ["collapse"]

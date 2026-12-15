@@ -298,9 +298,9 @@ class CollectionUserProtectionAdmin(CollectionBaseAdmin):
             if (
                 request.user.is_pi
                 and request.user.id
-                in obj.compliance_projects.all().values_list(
-                    "project_leader__id", flat=True
-                )
+                in obj.gmo_register_entry.first()
+                .projects.all()
+                .values_list("project_leader__id", flat=True)
             ):
                 original_last_changed_date_time = obj.last_changed_date_time
                 obj.created_approval_by_pi = True
@@ -334,9 +334,9 @@ class CollectionUserProtectionAdmin(CollectionBaseAdmin):
             if (
                 request.user.is_pi
                 and request.user.id
-                in obj.compliance_projects.all().values_list(
-                    "project_leader__id", flat=True
-                )
+                in obj.gmo_register_entry.first()
+                .projects.all()
+                .values_list("project_leader__id", flat=True)
             ):
                 obj.last_changed_approval_by_pi = True
                 if not obj.created_approval_by_pi:

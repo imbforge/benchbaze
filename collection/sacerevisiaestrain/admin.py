@@ -126,4 +126,4 @@ class SaCerevisiaeStrainAdmin(
         ) in SaCerevisiaeStrainEpisomalPlasmid.objects.filter(
             sacerevisiae_strain__id=form.instance.id
         ).filter(present_in_stocked_strain=True):
-            in_stock_episomal_plasmid.compliance_projects.clear()
+            in_stock_episomal_plasmid.gmo_register_entry.first().projects.clear()
