@@ -16,7 +16,6 @@ const TYPE_COLOUR_MAP = {
   processed_only: "#4c72b0",
 };
 
-const 
 export const SEQUENCE_FEATURE_BASE_API_URL = "/api/compliance/sequencefeature/";
 export const SEQUENCE_FEATURE_OPTIONS_API_URL = `${SEQUENCE_FEATURE_BASE_API_URL}autocomplete/`;
 export const SEQUENCE_FEATURE_DETAILS_API_URL = (id) =>
