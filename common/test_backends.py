@@ -10,6 +10,7 @@ from unittest.mock import Mock, patch
 
 from django.contrib.auth.models import AnonymousUser, Group
 from django.contrib.auth.signals import user_login_failed
+from django.contrib.messages.storage.fallback import FallbackStorage
 from django.test import RequestFactory
 from django_tenants.test.cases import FastTenantTestCase
 
@@ -114,6 +115,7 @@ class OwnOIDCAuthenticationBackendTests(FastTenantTestCase):
             "special@example.com",
             "admin@example.com",
         ]
+        self.mock_tenant.oidc_new_user_groups = ["Guest"]
 
     def test_user_belongs_to_groups_single_match(self):
         """Should return True when user belongs to at least one allowed group"""
@@ -162,6 +164,8 @@ class OwnOIDCAuthenticationBackendTests(FastTenantTestCase):
         )
 
         request = self.factory.get("/")
+        request.session = {}
+        request._messages = FallbackStorage(request)
         request.tenant = self.mock_tenant
         self.backend.request = request
 
@@ -180,6 +184,8 @@ class OwnOIDCAuthenticationBackendTests(FastTenantTestCase):
         }
 
         request = self.factory.get("/")
+        request.session = {}
+        request._messages = FallbackStorage(request)
         request.tenant = self.mock_tenant
         self.backend.request = request
 
@@ -212,6 +218,8 @@ class OwnOIDCAuthenticationBackendTests(FastTenantTestCase):
         }
 
         request = self.factory.get("/")
+        request.session = {}
+        request._messages = FallbackStorage(request)
         request.tenant = self.mock_tenant
         self.backend.request = request
 
@@ -277,6 +285,8 @@ class OwnOIDCAuthenticationBackendTests(FastTenantTestCase):
 
         # Create mock request
         request = self.factory.get("/")
+        request.session = {}
+        request._messages = FallbackStorage(request)
         request.tenant = self.mock_tenant
         self.backend.request = request
 
@@ -302,6 +312,8 @@ class OwnOIDCAuthenticationBackendTests(FastTenantTestCase):
         with patch.object(self.backend, "send_email_new_user"):
             with patch.object(self.backend, "get_username", return_value="newuser"):
                 request = self.factory.get("/")
+                request.session = {}
+                request._messages = FallbackStorage(request)
                 request.tenant = self.mock_tenant
                 self.backend.request = request
 
@@ -312,7 +324,7 @@ class OwnOIDCAuthenticationBackendTests(FastTenantTestCase):
                 self.assertEqual(user.last_name, "Doe")
                 self.assertEqual(user.username, "newuser")
                 self.assertEqual(user.oidc_id, "oidc-sub-67890")
-                self.assertTrue(user.is_active)
+                self.assertFalse(user.is_active)
                 self.assertTrue(user.is_staff)
                 self.assertFalse(user.has_usable_password())
 
@@ -326,6 +338,8 @@ class OwnOIDCAuthenticationBackendTests(FastTenantTestCase):
         with patch.object(self.backend, "send_email_new_user"):
             with patch.object(self.backend, "get_username", return_value="newuser"):
                 request = self.factory.get("/")
+                request.session = {}
+                request._messages = FallbackStorage(request)
                 request.tenant = self.mock_tenant
                 self.backend.request = request
 
@@ -343,6 +357,8 @@ class OwnOIDCAuthenticationBackendTests(FastTenantTestCase):
         with patch.object(self.backend, "send_email_new_user") as mock_send_email:
             with patch.object(self.backend, "get_username", return_value="newuser"):
                 request = self.factory.get("/")
+                request.session = {}
+                request._messages = FallbackStorage(request)
                 request.tenant = self.mock_tenant
                 self.backend.request = request
 
@@ -419,6 +435,8 @@ class OwnOIDCAuthenticationBackendTests(FastTenantTestCase):
         mock_super_auth.return_value = anonymous
 
         request = self.factory.get("/")
+        request.session = {}
+        request._messages = FallbackStorage(request)
         signal_received = []
 
         def signal_handler(sender, credentials, request, **kwargs):
@@ -447,6 +465,7 @@ class OwnOIDCAuthenticationBackendIntegrationTests(FastTenantTestCase):
         self.mock_tenant.site_title = "Test BenchBaze"
         self.mock_tenant.oidc_allowed_groups = ["scientists"]
         self.mock_tenant.oidc_allowed_user_emails = []
+        self.mock_tenant.oidc_new_user_groups = ["Guest"]
 
     @patch("common.backends.send_mail")
     @patch.object(OwnOIDCAuthenticationBackend, "get_userinfo")
@@ -459,8 +478,19 @@ class OwnOIDCAuthenticationBackendIntegrationTests(FastTenantTestCase):
             "email": "firsttime@example.com",
             "role": ["scientists"],
         }
+        mock_super_get_or_create.side_effect = lambda *args, **kwargs: (
+            self.backend.create_user(
+                {
+                    "email": "firsttime@example.com",
+                    "upn": "firsttime@example.com",
+                    "sub": "new-sub",
+                }
+            )
+        )
 
         request = self.factory.get("/")
+        request.session = {}
+        request._messages = FallbackStorage(request)
         request.tenant = self.mock_tenant
         self.backend.request = request
 

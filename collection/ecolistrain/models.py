@@ -4,7 +4,6 @@ from collection.shared.models import (
     ApprovalFieldsMixin,
     BaseCollectionModel,
     CommonCollectionModelPropertiesMixin,
-    FormZFieldsMixin,
     GmoRegisterMixin,
     HistoryDocFieldMixin,
     LocationMixin,
@@ -29,7 +28,6 @@ class EColiStrainDoc(DocFileMixin):
 class EColiStrain(
     CommonCollectionModelPropertiesMixin,
     HistoryDocFieldMixin,
-    FormZFieldsMixin,
     GmoRegisterMixin,
     LocationMixin,
     ApprovalFieldsMixin,
@@ -66,15 +64,12 @@ class EColiStrain(
 
     # Static properties
     _model_abbreviation = "ec"
-    _show_formz = True
     _is_guarded_model = True
     _show_in_frontend = "Strains - <em>E. coli</em>"
     _frontend_verbose_name = "Strain - <em>E. coli</em>"
     _storage_requires_species = "Escherichia coli"
     _frontend_verbose_plural = _show_in_frontend
     _history_array_fields = {
-        "history_compliance_projects": "compliance.Project",
-        "history_sequence_features": "compliance.SequenceFeature",
         "history_documents": "collection.EColiStrainDoc",
         "history_locations": "collection.LocationItem",
     }
@@ -90,7 +85,7 @@ class EColiStrain(
     ]
     _list_display_frozen = _search_fields
     _list_display = ["resistance", "us_e", "purpose", "approval_formatted"]
-    _autocomplete_fields = ["compliance_projects", "sequence_features"]
+    _autocomplete_fields = []
     _export_field_names = [
         "id",
         "name",
@@ -113,10 +108,6 @@ class EColiStrain(
         "us_e",
         "purpose",
         "note",
-        "compliance_projects",
-        "compliance_risk_group",
-        "sequence_features",
-        "destroyed_date",
     ]
     _obj_unmodifiable_fields = [
         "created_date_time",
@@ -124,18 +115,6 @@ class EColiStrain(
         "last_changed_date_time",
         "last_changed_approval_by_pi",
         "created_by",
-    ]
-    _add_view_fieldsets = [
-        [
-            None,
-            {"fields": _obj_specific_fields[:8]},
-        ],
-    ]
-    _change_view_fieldsets = [
-        [
-            None,
-            {"fields": _obj_specific_fields[:8] + _obj_unmodifiable_fields},
-        ],
     ]
     _bioagent_register_entry_default_category = "microorganism"
     _gmo_register_entry_fields = [

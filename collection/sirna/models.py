@@ -192,8 +192,9 @@ class SiRna(
         ["Supplier information", {"fields": _obj_specific_fields[8:]}],
     ]
     _change_view_fieldsets = [
-        [None, {"fields": _obj_specific_fields[:8] + _obj_unmodifiable_fields}],
+        [None, {"fields": _obj_specific_fields[:8]}],
         ["Supplier information", {"fields": _obj_specific_fields[8:]}],
+        ["Metadata", {"fields": _obj_unmodifiable_fields}],
     ]
 
     # Methods

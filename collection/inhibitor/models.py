@@ -114,18 +114,6 @@ class Inhibitor(
         "created_date_time",
         "last_changed_date_time",
     ]
-    _add_view_fieldsets = [
-        [
-            None,
-            {"fields": _obj_specific_fields},
-        ],
-    ]
-    _change_view_fieldsets = [
-        [
-            None,
-            {"fields": _obj_specific_fields + _obj_unmodifiable_fields},
-        ],
-    ]
 
     # Methods
     def __str__(self):

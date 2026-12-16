@@ -75,7 +75,7 @@ class Oligo(
     )
     history_sequence_features = ArrayField(
         models.PositiveIntegerField(),
-        verbose_name="formz elements",
+        verbose_name="sequence elements",
         blank=True,
         null=True,
         default=list,
@@ -87,7 +87,6 @@ class Oligo(
     _model_abbreviation = "o"
     _show_in_frontend = True
     _is_guarded_model = True
-    _show_formz = False
     _backup = True
     _history_array_fields = {
         "history_sequence_features": "forms.SequenceFeature",
@@ -146,22 +145,6 @@ class Oligo(
         "last_changed_date_time",
         "last_changed_approval_by_pi",
         "created_by",
-    ]
-    _add_view_fieldsets = [
-        [
-            None,
-            {"fields": _obj_specific_fields},
-        ],
-    ]
-    _change_view_fieldsets = [
-        [
-            None,
-            {"fields": _obj_specific_fields},
-        ],
-        [
-            "Metadata",
-            {"fields": _obj_unmodifiable_fields},
-        ],
     ]
 
     # Methods

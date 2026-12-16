@@ -51,7 +51,7 @@ class PassthroughRenderer(renderers.BaseRenderer):
 
     """
 
-    media_type = ""
+    media_type = "*/*"
     format = ""
 
     def render(self, data, accepted_media_type=None, renderer_context=None):
@@ -424,6 +424,11 @@ class NavigationViewSet(NavigationBaseViewSet):
         if item_ids:
             validate_slug("".join(item_ids))
         action = next((a for a in model._actions if a.__name__ == action_name), None)
+        if action is None:
+            return Response(
+                {"detail": f"Action '{action_name}' was not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
         if len(item_ids) == 1 and item_ids[0] == "0":
             queryset = model.objects.all()
             if request and (search_params := request.GET.getlist("search", [""])[0]):

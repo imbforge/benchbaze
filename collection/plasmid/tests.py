@@ -86,23 +86,26 @@ class PlasmidModelTest(FastTenantTestCase):
         self.assertEqual(self.plasmid.us_e, "")
 
     def test_vector_zkbs_nullable(self):
-        self.assertIsNone(self.plasmid.vector_zkbs)
+        entry = self.plasmid.gmo_register_entry.create()
+        self.assertIsNone(entry.zkbs_plasmid)
 
-    def test_destroyed_date_not_set_by_default(self):
+    def test_gmo_register_destroyed_date_not_set_by_default(self):
         original = self.tenant.plasmid_storage_type
         self.tenant.plasmid_storage_type = ""
         try:
             p = _make_plasmid(self.user, name="pNeverDestroyed")
-            self.assertIsNone(p.destroyed_date)
+            entry = p.gmo_register_entry.create()
+            self.assertIsNone(entry.organism_destroyed_date)
         finally:
             self.tenant.plasmid_storage_type = original
 
-    def test_destroyed_date_auto_set_when_storage_type_is_plasmid(self):
+    def test_gmo_register_destroyed_date_auto_set_for_plasmid_storage(self):
         original = self.tenant.plasmid_storage_type
         self.tenant.plasmid_storage_type = "plasmid"
         try:
             p = _make_plasmid(self.user, name="pAutoDestroy")
-            self.assertIsNotNone(p.destroyed_date)
+            entry = p.gmo_register_entry.create()
+            self.assertIsNotNone(entry.organism_destroyed_date)
         finally:
             self.tenant.plasmid_storage_type = original
 

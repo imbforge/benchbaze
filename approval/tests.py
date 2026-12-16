@@ -11,7 +11,7 @@ from django_tenants.test.cases import FastTenantTestCase
 from collection.antibody.models import Antibody
 from collection.oligo.models import Oligo
 from collection.plasmid.models import Plasmid
-from compliance.models import GmoRegisterEntry, Project
+from compliance.models import Project
 
 from .actions import approve_records
 from .admin import ApprovalAdmin
@@ -28,7 +28,7 @@ def _make_plasmid(user, name="Test Plasmid"):
     plasmid = Plasmid.objects.create(
         name=name, selection="Amp", storage_type="bacteria", created_by=user
     )
-    plasmid.compliance_ecoli_strains.add(ecoli)
+    plasmid.gmo_register_entry.create().ecoli_strains.add(ecoli)
     return plasmid
 
 
@@ -369,7 +369,7 @@ class ApprovalAdminComplianceTest(FastTenantTestCase):
             short_title_english="Test project",
             safety_level=1,
         )
-        self.entry = GmoRegisterEntry.objects.create(content_object=self.plasmid)
+        self.entry = self.plasmid.gmo_register_entry.get()
         self.entry.projects.add(self.project)
         self.project.project_leader.add(self.user)
 
@@ -384,14 +384,6 @@ class ApprovalAdminComplianceTest(FastTenantTestCase):
 
     def test_approval_manager_does_not_see_entry_for_other_leader(self):
         self.project.project_leader.set([self.other_leader])
-        direct_project = Project.objects.create(
-            title="Direct project",
-            short_title="Direct project",
-            short_title_english="Direct project",
-            safety_level=1,
-        )
-        direct_project.project_leader.add(self.user)
-        self.plasmid.compliance_projects.add(direct_project)
 
         queryset = self.admin.get_queryset(self.request)
 

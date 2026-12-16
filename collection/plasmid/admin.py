@@ -109,7 +109,7 @@ class PlasmidAdmin(
                     )
                 return "disapproved"
             # Approve right away if the request's user is the principal investigator or is
-            # a project leader for one of the FormZ projects associated with the object.
+            # a project leader for one of the Compliance projects associated with the object.
             # If not, create an approval record if one does not already exist, or update
             # the existing approval record's edited field if a message was sent
             if (

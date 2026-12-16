@@ -40,27 +40,21 @@
         <a href="{% add_preserved_filters history_url %}" class="historylink">{% trans "History" %}</a>
     </li>
 
-    {% block extra-object-tools-items %}
+      {% block extra-object-tools-items %}
 
-      {% if show_obj_permission %}
-        {% url opts|admin_urlname:'permissions' original.pk|admin_urlquote as permission_url %}
-        <li><a href="{% add_preserved_filters permission_url %}" class="permissionslink">{% trans "Permissions" %}</a>
-        </li>
-      {% endif %}
-
-      {% if show_formz %}
-        <li>
-          <a href="{% url "admin:app_list" app_label %}{{opts.model_name}}/{{object_id}}/formz">{% trans "FormZ" %}</a>
-        </li>
+        {% if show_obj_permission %}
+          {% url opts|admin_urlname:'permissions' original.pk|admin_urlquote as permission_url %}
+          <li><a href="{% add_preserved_filters permission_url %}" class="permissionslink">{% trans "Permissions" %}</a>
+          </li>
         {% endif %}
 
-      {% if original.pk %}
-        <li>
-          <a href="/collection/cellline/?q-l=on&q=virus_transient_mammalian_id+%3D+{{original.pk}}">Cell lines</a>
-        </li>
-      {% endif %}
+        {% if original.pk %}
+          <li>
+            <a href="/collection/cellline/?q-l=on&q=virus_transient_mammalian_id+%3D+{{original.pk}}">Cell lines</a>
+          </li>
+        {% endif %}
         
-        {% endblock %}
+      {% endblock %}
 
     {% if has_absolute_url %}<li><a href="{{ absolute_url }}" class="viewsitelink">{% trans "View on site" %}</a></li>{% endif %}
     {% endblock %}

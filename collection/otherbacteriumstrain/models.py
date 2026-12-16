@@ -5,7 +5,6 @@ from collection.shared.models import (
     ApprovalFieldsMixin,
     BaseCollectionModel,
     CommonCollectionModelPropertiesMixin,
-    FormZFieldsMixin,
     GmoRegisterMixin,
     HistoryDocFieldMixin,
     LocationMixin,
@@ -32,7 +31,6 @@ class OtherBacteriumStrainDoc(DocFileMixin):
 class OtherBacteriumStrain(
     CommonCollectionModelPropertiesMixin,
     HistoryDocFieldMixin,
-    FormZFieldsMixin,
     GmoRegisterMixin,
     LocationMixin,
     ApprovalFieldsMixin,
@@ -62,15 +60,12 @@ class OtherBacteriumStrain(
 
     # Static properties
     _model_abbreviation = "bac"
-    _show_formz = True
     _is_guarded_model = True
     _show_in_frontend = "Strains - Bacterial"
     _frontend_verbose_name = "Strain - Bacterial"
     _storage_requires_species = False
     _frontend_verbose_plural = _show_in_frontend
     _history_array_fields = {
-        "history_compliance_projects": "compliance.Project",
-        "history_sequence_features": "compliance.SequenceFeature",
         "history_documents": "collection.OtherBacteriumStrainDoc",
         "history_locations": "collection.LocationItem",
     }
@@ -86,7 +81,7 @@ class OtherBacteriumStrain(
     ]
     _list_display_frozen = _search_fields
     _list_display = ["species", "us_e", "approval_formatted"]
-    _autocomplete_fields = ["compliance_projects", "sequence_features"]
+    _autocomplete_fields = []
     _export_field_names = [
         "id",
         "name",
@@ -116,10 +111,6 @@ class OtherBacteriumStrain(
         "supplier",
         "us_e",
         "note",
-        "compliance_projects",
-        "compliance_risk_group",
-        "sequence_features",
-        "destroyed_date",
     ]
     _obj_unmodifiable_fields = [
         "created_date_time",
@@ -127,22 +118,6 @@ class OtherBacteriumStrain(
         "last_changed_date_time",
         "last_changed_approval_by_pi",
         "created_by",
-    ]
-    compliance_projects_idx = _obj_specific_fields.index("compliance_projects")
-    _add_view_fieldsets = [
-        [
-            None,
-            {"fields": _obj_specific_fields[:compliance_projects_idx]},
-        ],
-    ]
-    _change_view_fieldsets = [
-        [
-            None,
-            {
-                "fields": _obj_specific_fields[:compliance_projects_idx]
-                + _obj_unmodifiable_fields
-            },
-        ],
     ]
     _bioagent_register_entry_default_category = "microorganism"
     _gmo_register_entry_fields = [
@@ -160,5 +135,5 @@ class OtherBacteriumStrain(
     @property
     def gmo_register_species(self):
         species = self.species
-        species.risk_group = self.compliance_risk_group
+        species.risk_group = self.gmo_register_risk_group
         return species

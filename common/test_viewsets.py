@@ -113,7 +113,9 @@ class UserViewSetTests(FastTenantTestCase, APITestCase):
         """Should return recent log entries for current user"""
         # Create some log entries
         ct = ContentType.objects.get_for_model(Antibody)
-        antibody = Antibody.objects.create(name="Test AB1", species_isotype="AB001")
+        antibody = Antibody.objects.create(
+            name="Test AB1", species_isotype="AB001", created_by=self.user
+        )
         LogEntry.objects.create(
             user_id=self.user.id,
             content_type=ct,
@@ -129,7 +131,9 @@ class UserViewSetTests(FastTenantTestCase, APITestCase):
     def test_recent_events_with_user_filter(self):
         """Should filter recent events by user_id"""
         ct = ContentType.objects.get_for_model(Antibody)
-        antibody = Antibody.objects.create(name="Test AB1", species_isotype="AB001")
+        antibody = Antibody.objects.create(
+            name="Test AB1", species_isotype="AB001", created_by=self.user
+        )
 
         # Create log entries for both users
         LogEntry.objects.create(
@@ -160,7 +164,9 @@ class UserViewSetTests(FastTenantTestCase, APITestCase):
         ct_antibody = ContentType.objects.get_for_model(Antibody)
         ct_doc = ContentType.objects.get_for_model(AntibodyDoc)
 
-        antibody = Antibody.objects.create(name="Test AB1", species_isotype="AB001")
+        antibody = Antibody.objects.create(
+            name="Test AB1", species_isotype="AB001", created_by=self.user
+        )
         doc = AntibodyDoc.objects.create(
             antibody=antibody,
             name=SimpleUploadedFile(
@@ -196,7 +202,9 @@ class UserViewSetTests(FastTenantTestCase, APITestCase):
         """Should limit to 5 latest events per content type"""
         ct = ContentType.objects.get_for_model(Antibody)
         antibodies = [
-            Antibody.objects.create(name=f"AB{i}", species_isotype=f"AB{i:03d}")
+            Antibody.objects.create(
+                name=f"AB{i}", species_isotype=f"AB{i:03d}", created_by=self.user
+            )
             for i in range(10)
         ]
 
@@ -333,7 +341,7 @@ class NavigationFieldIntrospectionTests(FastTenantTestCase, APITestCase):
     def test_listview_fields(self):
         """Should return fields for list view"""
         response = self.client.get(
-            "/api/navigation/listview_fields/?app_label=collection&model=antibody"
+            "/api/navigation/collection/antibody/listview_fields/"
         )
         self.assertEqual(response.status_code, 200)
         self.assertGreater(len(response.data), 0)
@@ -346,7 +354,7 @@ class NavigationFieldIntrospectionTests(FastTenantTestCase, APITestCase):
     def test_listview_fields_includes_link_info(self):
         """Should indicate which fields are links"""
         response = self.client.get(
-            "/api/navigation/listview_fields/?app_label=collection&model=antibody"
+            "/api/navigation/collection/antibody/listview_fields/"
         )
         self.assertEqual(response.status_code, 200)
         # At least one field should be marked as link
@@ -356,7 +364,7 @@ class NavigationFieldIntrospectionTests(FastTenantTestCase, APITestCase):
     def test_listview_fields_includes_frozen_info(self):
         """Should indicate which fields are frozen"""
         response = self.client.get(
-            "/api/navigation/listview_fields/?app_label=collection&model=antibody"
+            "/api/navigation/collection/antibody/listview_fields/"
         )
         self.assertEqual(response.status_code, 200)
         # Response should include frozen field info
@@ -366,7 +374,7 @@ class NavigationFieldIntrospectionTests(FastTenantTestCase, APITestCase):
     def test_listview_fields_includes_search_info(self):
         """Should indicate which fields are searchable"""
         response = self.client.get(
-            "/api/navigation/listview_fields/?app_label=collection&model=antibody"
+            "/api/navigation/collection/antibody/listview_fields/"
         )
         self.assertEqual(response.status_code, 200)
         # Response should include search field info
@@ -376,7 +384,7 @@ class NavigationFieldIntrospectionTests(FastTenantTestCase, APITestCase):
     def test_addview_fields(self):
         """Should return fields for add view"""
         response = self.client.get(
-            "/api/navigation/addview_fields/?app_label=collection&model=antibody"
+            "/api/navigation/collection/antibody/addview_fields/"
         )
         self.assertEqual(response.status_code, 200)
         self.assertGreater(len(response.data), 0)
@@ -384,7 +392,7 @@ class NavigationFieldIntrospectionTests(FastTenantTestCase, APITestCase):
     def test_changeview_fields(self):
         """Should return fieldsets for change view"""
         response = self.client.get(
-            "/api/navigation/changeview_fields/?app_label=collection&model=antibody"
+            "/api/navigation/collection/antibody/changeview_fields/"
         )
         self.assertEqual(response.status_code, 200)
         self.assertGreater(len(response.data), 0)
@@ -396,9 +404,7 @@ class NavigationFieldIntrospectionTests(FastTenantTestCase, APITestCase):
 
     def test_action_list(self):
         """Should return available actions for model"""
-        response = self.client.get(
-            "/api/navigation/action_list/?app_label=collection&model=antibody"
-        )
+        response = self.client.get("/api/navigation/collection/antibody/action_list/")
         self.assertEqual(response.status_code, 200)
         # Actions should include metadata
         if len(response.data) > 0:
@@ -423,9 +429,15 @@ class ModelViewSetFilteringTests(FastTenantTestCase, APITestCase):
         self.client.force_authenticate(user=self.user)
 
         # Create test antibodies
-        self.ab1 = Antibody.objects.create(name="Mouse IgG", species_isotype="AB001")
-        self.ab2 = Antibody.objects.create(name="Rabbit IgG", species_isotype="AB002")
-        self.ab3 = Antibody.objects.create(name="Goat IgM", species_isotype="AB003")
+        self.ab1 = Antibody.objects.create(
+            name="Mouse IgG", species_isotype="AB001", created_by=self.user
+        )
+        self.ab2 = Antibody.objects.create(
+            name="Rabbit IgG", species_isotype="AB002", created_by=self.user
+        )
+        self.ab3 = Antibody.objects.create(
+            name="Goat IgM", species_isotype="AB003", created_by=self.user
+        )
 
     def test_list_without_filters(self):
         """Should return all items ordered by -id"""
@@ -477,13 +489,17 @@ class ModelViewSetFilteringTests(FastTenantTestCase, APITestCase):
         self.assertIn("results", response.data)
         # Should find Rabbit IgG
         results = response.data["results"]
-        self.assertTrue(any("Rabbit" in r["name"] for r in results))
+        self.assertTrue(any("Rabbit" in r["representation"] for r in results))
 
     def test_autocomplete_pagination(self):
         """Autocomplete should be paginated"""
         # Create many antibodies
         for i in range(50):
-            Antibody.objects.create(name=f"Test AB{i}", species_isotype=f"AB{i:03d}")
+            Antibody.objects.create(
+                name=f"Test AB{i}",
+                species_isotype=f"AB{i:03d}",
+                created_by=self.user,
+            )
 
         response = self.client.get("/api/collection/antibody/autocomplete/")
         self.assertEqual(response.status_code, 200)
@@ -508,7 +524,9 @@ class ModelViewSetHistoryTests(FastTenantTestCase, APITestCase):
 
     def test_history_includes_creation(self):
         """History should include creation event"""
-        antibody = Antibody.objects.create(name="Test AB", species_isotype="AB001")
+        antibody = Antibody.objects.create(
+            name="Test AB", species_isotype="AB001", created_by=self.user
+        )
         # Set history_user on the creation record
         antibody.history.update(history_user=self.user)
 
@@ -523,7 +541,9 @@ class ModelViewSetHistoryTests(FastTenantTestCase, APITestCase):
 
     def test_history_includes_changes(self):
         """History should include change events with field details"""
-        antibody = Antibody.objects.create(name="Test AB", species_isotype="AB001")
+        antibody = Antibody.objects.create(
+            name="Test AB", species_isotype="AB001", created_by=self.user
+        )
         antibody.history.update(history_user=self.user)
 
         # Make a change
@@ -558,7 +578,9 @@ class ModelViewSetReadonlyFieldsTests(FastTenantTestCase, APITestCase):
 
     def test_readonly_fields_endpoint(self):
         """Should return readonly fields for an instance"""
-        antibody = Antibody.objects.create(name="Test AB", species_isotype="AB001")
+        antibody = Antibody.objects.create(
+            name="Test AB", species_isotype="AB001", created_by=self.user
+        )
 
         response = self.client.get(
             f"/api/collection/antibody/{antibody.id}/readonly_fields/"
@@ -585,24 +607,32 @@ class NavigationActionExecutionTests(FastTenantTestCase, APITestCase):
 
     def test_action_with_specific_ids(self):
         """Should execute action on specific object IDs"""
-        ab1 = Antibody.objects.create(name="Test AB1", species_isotype="AB001")
-        ab2 = Antibody.objects.create(name="Test AB2", species_isotype="AB002")
+        ab1 = Antibody.objects.create(
+            name="Test AB1", species_isotype="AB001", created_by=self.user
+        )
+        ab2 = Antibody.objects.create(
+            name="Test AB2", species_isotype="AB002", created_by=self.user
+        )
 
         # This tests the action endpoint exists and validates parameters
         # Actual action execution depends on model-specific actions
         response = self.client.get(
-            f"/api/navigation/action/?app_label=collection&model=antibody&id={ab1.id}&id={ab2.id}&name=test_action"
+            f"/api/navigation/collection/antibody/action/?id={ab1.id}&id={ab2.id}&name=test_action"
         )
         # Action might not exist, but endpoint should be accessible
         self.assertIn(response.status_code, [200, 400, 404])
 
     def test_action_with_all_objects(self):
         """Should execute action on all objects when id=0"""
-        Antibody.objects.create(name="Test AB1", species_isotype="AB001")
-        Antibody.objects.create(name="Test AB2", species_isotype="AB002")
+        Antibody.objects.create(
+            name="Test AB1", species_isotype="AB001", created_by=self.user
+        )
+        Antibody.objects.create(
+            name="Test AB2", species_isotype="AB002", created_by=self.user
+        )
 
         response = self.client.get(
-            "/api/navigation/action/?app_label=collection&model=antibody&id=0&name=test_action"
+            "/api/navigation/collection/antibody/action/?id=0&name=test_action"
         )
         # Action might not exist, but endpoint should be accessible
         self.assertIn(response.status_code, [200, 400, 404])
@@ -626,7 +656,7 @@ class NavigationAdvancedSearchTests(FastTenantTestCase, APITestCase):
     def test_advanced_search_introspection(self):
         """Should return DjangoQL schema introspection"""
         response = self.client.get(
-            "/api/navigation/advanced_search_introspection/?app_label=collection&model=antibody"
+            "/api/navigation/collection/antibody/advanced_search_introspection/"
         )
         self.assertEqual(response.status_code, 200)
         # Response should include schema information
@@ -635,7 +665,7 @@ class NavigationAdvancedSearchTests(FastTenantTestCase, APITestCase):
     def test_advanced_search_suggestions_without_field(self):
         """Should return 400 when field parameter is missing"""
         response = self.client.get(
-            "/api/navigation/advanced_search_suggestions/?app_label=collection&model=antibody"
+            "/api/navigation/collection/antibody/advanced_search_suggestions/"
         )
         self.assertEqual(response.status_code, 400)
         self.assertIn("error", response.data)
@@ -643,7 +673,7 @@ class NavigationAdvancedSearchTests(FastTenantTestCase, APITestCase):
     def test_advanced_search_suggestions_with_invalid_field(self):
         """Should return 400 for invalid field name"""
         response = self.client.get(
-            "/api/navigation/advanced_search_suggestions/?app_label=collection&model=antibody&field=nonexistent_field"
+            "/api/navigation/collection/antibody/advanced_search_suggestions/?field=nonexistent_field"
         )
         self.assertEqual(response.status_code, 400)
         self.assertIn("error", response.data)
@@ -651,7 +681,7 @@ class NavigationAdvancedSearchTests(FastTenantTestCase, APITestCase):
     def test_advanced_search_suggestions_pagination(self):
         """Should paginate suggestions"""
         response = self.client.get(
-            "/api/navigation/advanced_search_suggestions/?app_label=collection&model=antibody&field=name&page=1"
+            "/api/navigation/collection/antibody/advanced_search_suggestions/?field=name&page=1"
         )
         # Might be 200 or 400 depending on field configuration
         self.assertIn(response.status_code, [200, 400])

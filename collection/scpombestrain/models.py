@@ -10,7 +10,6 @@ from collection.shared.models import (
     ApprovalFieldsMixin,
     BaseCollectionModel,
     CommonCollectionModelPropertiesMixin,
-    FormZFieldsMixin,
     GetNameBioagentRegisterRelatedMixin,
     GmoRegisterMixin,
     HistoryPlasmidsFieldsMixin,
@@ -39,7 +38,6 @@ class ScPombeStrain(
     NameUniqueCheckMixin,
     ZebraLabelFieldsMixin,
     CommonCollectionModelPropertiesMixin,
-    FormZFieldsMixin,
     GmoRegisterMixin,
     HistoryPlasmidsFieldsMixin,
     LocationMixin,
@@ -117,9 +115,6 @@ class ScPombeStrain(
         "history_cassette_plasmids": "collection.Plasmid",
         "history_episomal_plasmids": "collection.Plasmid",
         "history_all_plasmids_in_stocked_strain": "collection.Plasmid",
-        "history_compliance_projects": "compliance.Project",
-        "history_compliance_gentech_methods": "compliance.GenTechMethod",
-        "history_sequence_features": "compliance.SequenceFeature",
         "history_documents": "collection.ScPombeStrainDoc",
         "history_locations": "collection.LocationItem",
     }
@@ -136,7 +131,6 @@ class ScPombeStrain(
         "mating_type",
         "approval_formatted",
     ]
-    _show_formz = True
     _show_plasmids_in_model = True
     _storage_requires_species = "Schizosaccharomyces pombe"
     _autocomplete_fields = [
@@ -144,9 +138,6 @@ class ScPombeStrain(
         "parent_2",
         "integrated_plasmids",
         "cassette_plasmids",
-        "compliance_projects",
-        "compliance_gentech_methods",
-        "sequence_features",
     ]
     _export_field_names = [
         "id",
@@ -201,11 +192,6 @@ class ScPombeStrain(
         "phenotype",
         "received_from",
         "comment",
-        "compliance_projects",
-        "compliance_risk_group",
-        "compliance_gentech_methods",
-        "sequence_features",
-        "destroyed_date",
     ]
     _obj_unmodifiable_fields = [
         "created_date_time",
@@ -213,18 +199,6 @@ class ScPombeStrain(
         "last_changed_date_time",
         "last_changed_approval_by_pi",
         "created_by",
-    ]
-    _add_view_fieldsets = [
-        [
-            None,
-            {"fields": _obj_specific_fields[:12]},
-        ],
-    ]
-    _change_view_fieldsets = [
-        [
-            None,
-            {"fields": _obj_specific_fields[:12] + _obj_unmodifiable_fields},
-        ],
     ]
     _bioagent_register_entry_default_category = "microorganism"
 
@@ -313,13 +287,6 @@ class ScPombeStrainEpisomalPlasmid(
     present_in_stocked_strain = models.BooleanField(
         "present in -80° C stock?", default=False
     )
-    compliance_projects = models.ManyToManyField(
-        "compliance.Project",
-        related_name="%(class)s_episomal_plasmid_projects",
-        blank=True,
-    )
-    created_date = models.DateField("created", blank=True, null=True)
-    destroyed_date = models.DateField("destroyed", blank=True, null=True)
 
     _gmo_register_entry_fields = [
         "projects",

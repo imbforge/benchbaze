@@ -105,7 +105,7 @@ class UserPropertiesTest(FastTenantTestCase):
         self.assertTrue(user.is_order_manager)
 
     def test_is_compliance_manager(self):
-        user = self._user_in_group("FormZ manager")
+        user = self._user_in_group("Compliance manager")
         self.assertTrue(user.is_compliance_manager)
 
     def test_is_approval_manager(self):
@@ -204,6 +204,8 @@ class SettingsContextProcessorTest(FastTenantTestCase):
         from common.context_processors import global_settings
 
         request = RequestFactory().get("/admin/")
+        self.tenant.docs_url = getattr(settings, "DOCS_URL", "")
+        request.tenant = self.tenant
         context = global_settings(request)
 
         for key in ("OIDC_PROVIDER_NAME", "DOCS_URL", "SUPPORT_TICKET_URL", "OVE_URL"):

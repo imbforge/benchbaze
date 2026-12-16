@@ -4,13 +4,11 @@ from datetime import timedelta
 from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from import_export.fields import Field
-from simple_history.models import HistoricalRecords
 
 from collection.shared.models import (
     ApprovalFieldsMixin,
     BaseCollectionModel,
     CommonCollectionModelPropertiesMixin,
-    FormZFieldsMixin,
     GetNameBioagentRegisterRelatedMixin,
     GmoRegisterMixin,
     HistoryDocFieldMixin,
@@ -51,7 +49,6 @@ class CellLineDoc(DocFileMixin):
 class CellLine(
     ZebraLabelFieldsMixin,
     CommonCollectionModelPropertiesMixin,
-    FormZFieldsMixin,
     GmoRegisterMixin,
     HistoryPlasmidsFieldsMixin,
     HistoryDocFieldMixin,
@@ -111,15 +108,6 @@ class CellLine(
         blank=True,
         through="CellLineEpisomalPlasmid",
     )
-    zkbs_cell_line = models.ForeignKey(
-        "compliance.ZkbsCellLine",
-        verbose_name="ZKBS database cell line",
-        on_delete=models.PROTECT,
-        null=True,
-        blank=False,
-        help_text='If not applicable, choose none. <a href="/compliance/zkbscellline/" '
-        'target="_blank">View all</a>',
-    )
 
     history_cassette_plasmids = None
     history_all_plasmids_in_stocked_strain = None
@@ -140,7 +128,6 @@ class CellLine(
 
     # Static properties
     _model_abbreviation = "cl"
-    _show_formz = True
     _show_in_frontend = True
     _is_guarded_model = True
     _related_name_base = "cellline"
@@ -181,10 +168,6 @@ class CellLine(
         "parental_line",
         "integrated_plasmids",
         "viruses_mammalian_integrated",
-        "compliance_projects",
-        "zkbs_cell_line",
-        "compliance_gentech_methods",
-        "sequence_features",
     ]
     _obj_specific_fields = [
         "name",
@@ -201,12 +184,6 @@ class CellLine(
         "viruses_mammalian_integrated",
         "description_comment",
         "s2_work",
-        "compliance_projects",
-        "compliance_risk_group",
-        "zkbs_cell_line",
-        "compliance_gentech_methods",
-        "sequence_features",
-        "destroyed_date",
     ]
     _obj_unmodifiable_fields = [
         "created_date_time",
@@ -215,24 +192,9 @@ class CellLine(
         "last_changed_approval_by_pi",
         "created_by",
     ]
-    _add_view_fieldsets = [
-        [
-            None,
-            {"fields": _obj_specific_fields[:14]},
-        ],
-    ]
-    _change_view_fieldsets = [
-        [
-            None,
-            {"fields": _obj_specific_fields[:14] + _obj_unmodifiable_fields},
-        ],
-    ]
     _history_array_fields = {
         "history_integrated_plasmids": "collection.Plasmid",
         "history_episomal_plasmids": "collection.Plasmid",
-        "history_compliance_projects": "forms.FormZProject",
-        "history_compliance_gentech_methods": "compliance.GenTechMethod",
-        "history_sequence_features": "compliance.SequenceFeature",
         "history_documents": "collection.CellLineDoc",
         "history_locations": "collection.LocationItem",
         "history_viruses_mammalian_integrated": "collection.VirusMammalian",
@@ -303,7 +265,7 @@ class CellLine(
     @property
     def gmo_register_species(self):
         species = self.organism
-        species.risk_group = self.compliance_risk_group
+        species.risk_group = self.gmo_register_risk_group
         return species
 
     @property
@@ -353,16 +315,11 @@ class CellLineEpisomalPlasmid(
     plasmid = models.ForeignKey(
         "Plasmid", verbose_name="Plasmid", on_delete=models.PROTECT
     )
-    compliance_projects = models.ManyToManyField(
-        "compliance.Project", related_name="%(class)s_projects", blank=True
-    )
     s2_work_episomal_plasmid = models.BooleanField(
         "Used for S2 work?",
         help_text="Check, for example, for lentiviral packaging plasmids",
         default=False,
     )
-    created_date = models.DateField("created", blank=False, null=True)
-    destroyed_date = models.DateField("destroyed", blank=True, null=True)
 
     _gmo_register_entry_fields = [
         "projects",
@@ -443,13 +400,6 @@ class CellLineVirusTransient(
         blank=True,
         null=True,
     )
-
-    compliance_projects = models.ManyToManyField(
-        "compliance.Project", related_name="%(class)s_projects", blank=False
-    )
-    created_date = models.DateField("created", blank=False, null=True)
-    destroyed_date = models.DateField("destroyed", blank=True, null=True)
-    history = HistoricalRecords(m2m_fields=[compliance_projects])
 
     class Meta:
         verbose_name = "Cell line + Transient virus"

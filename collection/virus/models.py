@@ -6,7 +6,6 @@ from collection.shared.models import (
     ApprovalFieldsMixin,
     BaseCollectionModel,
     CommonCollectionModelPropertiesMixin,
-    FormZFieldsMixin,
     GmoRegisterMixin,
     HistoryDocFieldMixin,
     LocationMixin,
@@ -37,11 +36,8 @@ VIRUS_BASE_EXPORT_FIELD_NAMES = [
     "locations",
 ]
 VIRUS_BASE_AUTOCOMPLETE_FIELDS = [
-    "compliance_projects",
-    "sequence_features",
     "helper_plasmids",
     "helper_cellline",
-    "compliance_gentech_methods",
 ]
 VIRUS_BASE_SPECIFIC_FIELDS = [
     "name",
@@ -53,16 +49,8 @@ VIRUS_BASE_SPECIFIC_FIELDS = [
     "helper_cellline",
     "construction",
     "note",
-    "compliance_projects",
-    "compliance_risk_group",
-    "compliance_gentech_methods",
-    "sequence_features",
-    "destroyed_date",
 ]
 VIRUS_BASE_HISTORY_ARRAY_FIELDS = {
-    "history_compliance_projects": "compliance.Project",
-    "history_compliance_gentech_methods": "compliance.GenTechMethod",
-    "history_sequence_features": "compliance.SequenceFeature",
     "history_helper_plasmids": "collection.Plasmid",
     "history_locations": "collection.LocationItem",
 }
@@ -78,7 +66,6 @@ VIRUS_BASE_UNMODIFIABLE_FIELDS = [
 class VirusBase(
     CommonCollectionModelPropertiesMixin,
     HistoryDocFieldMixin,
-    FormZFieldsMixin,
     GmoRegisterMixin,
     LocationMixin,
     ApprovalFieldsMixin,
@@ -193,7 +180,7 @@ class VirusBase(
             species.virus_helper = self.helper_cellline
         else:
             species = Species(
-                common_name=self.get_type(), risk_group=self.compliance_risk_group
+                common_name=self.get_type(), risk_group=self.gmo_register_risk_group
             )
 
         return species
@@ -267,22 +254,6 @@ class VirusMammalian(VirusBase):
     _autocomplete_fields = VIRUS_BASE_AUTOCOMPLETE_FIELDS.copy()
     _obj_specific_fields = VIRUS_BASE_SPECIFIC_FIELDS.copy()
     _obj_unmodifiable_fields = VIRUS_BASE_UNMODIFIABLE_FIELDS
-    compliance_field_index = _obj_specific_fields.index("compliance_projects")
-    _add_view_fieldsets = [
-        [
-            None,
-            {"fields": _obj_specific_fields[:compliance_field_index]},
-        ],
-    ]
-    _change_view_fieldsets = [
-        [
-            None,
-            {
-                "fields": _obj_specific_fields[:compliance_field_index]
-                + _obj_unmodifiable_fields
-            },
-        ],
-    ]
 
 
 # Virus insect
@@ -347,22 +318,6 @@ class VirusInsect(VirusBase):
         _export_field_names.index("helper_cellline"),
         "helper_ecolistrain",
     )
-    compliance_field_index = _obj_specific_fields.index("compliance_projects")
-    _add_view_fieldsets = [
-        [
-            None,
-            {"fields": _obj_specific_fields[:compliance_field_index]},
-        ],
-    ]
-    _change_view_fieldsets = [
-        [
-            None,
-            {
-                "fields": _obj_specific_fields[:compliance_field_index]
-                + _obj_unmodifiable_fields
-            },
-        ],
-    ]
 
     def clean_field_helper_ecolistrain(self):
         if self.typ_e != "other" and not self.helper_ecolistrain:

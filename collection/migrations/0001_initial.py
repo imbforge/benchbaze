@@ -1,6 +1,6 @@
 from django.conf import settings
-from django.db import migrations
 from django.contrib.postgres.operations import CreateCollation
+from django.db import migrations
 
 
 class Migration(migrations.Migration):

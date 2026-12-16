@@ -12,6 +12,7 @@ Test coverage for:
 from django.contrib.admin.models import ADDITION, LogEntry
 from django.contrib.contenttypes.models import ContentType
 from django_tenants.test.cases import FastTenantTestCase
+from rest_framework import serializers
 from rest_framework.test import APITestCase
 
 from collection.antibody.models import Antibody
@@ -32,7 +33,10 @@ class BuildModelSerializerTests(FastTenantTestCase):
 
     def setUp(self):
         super().setUp()
-        self.antibody = Antibody.objects.create(name="Test AB", species_isotype="AB001")
+        self.user = User.objects.create_user(email="test@example.com")
+        self.antibody = Antibody.objects.create(
+            name="Test AB", species_isotype="AB001", created_by=self.user
+        )
 
     def test_build_model_serializer_basic(self):
         """Should create serializer with specified fields"""
@@ -76,7 +80,9 @@ class BuildModelSerializerTests(FastTenantTestCase):
 
     def test_build_model_serializer_multiple_instances(self):
         """Should serialize multiple instances"""
-        ab2 = Antibody.objects.create(name="Test AB2", species_isotype="AB002")
+        ab2 = Antibody.objects.create(
+            name="Test AB2", species_isotype="AB002", created_by=self.user
+        )
         SerializerClass = build_model_serializer(
             Antibody, ListSerializer, ["id", "name"]
         )
@@ -224,7 +230,9 @@ class LogEntrySerializerTests(FastTenantTestCase):
         self.user = User.objects.create_user(
             email="test@example.com", username="testuser", password="pass"
         )
-        self.antibody = Antibody.objects.create(name="Test AB", species_isotype="AB001")
+        self.antibody = Antibody.objects.create(
+            name="Test AB", species_isotype="AB001", created_by=self.user
+        )
         self.content_type = ContentType.objects.get_for_model(Antibody)
 
         self.log_entry = LogEntry.objects.create(
@@ -344,7 +352,10 @@ class ListSerializerTests(FastTenantTestCase):
 
     def setUp(self):
         super().setUp()
-        self.antibody = Antibody.objects.create(name="Test AB", species_isotype="AB001")
+        self.user = User.objects.create_user(email="test@example.com")
+        self.antibody = Antibody.objects.create(
+            name="Test AB", species_isotype="AB001", created_by=self.user
+        )
 
     def test_serializer_basic_representation(self):
         """Should serialize basic fields"""
@@ -362,7 +373,7 @@ class ListSerializerTests(FastTenantTestCase):
 
         # Create a simple test serializer with approval field
         class TestListSerializer(ListSerializer):
-            approval = None
+            approval = serializers.CharField()
 
             class Meta:
                 model = Antibody

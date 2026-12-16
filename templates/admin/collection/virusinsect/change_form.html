@@ -47,20 +47,14 @@
         <li><a href="{% add_preserved_filters permission_url %}" class="permissionslink">{% trans "Permissions" %}</a>
         </li>
       {% endif %}
-
-      {% if show_formz %}
+        
+      {% if original.pk %}
         <li>
-          <a href="{% url "admin:app_list" app_label %}{{opts.model_name}}/{{object_id}}/formz">{% trans "FormZ" %}</a>
+          <a href="/collection/cellline/?q-l=on&q=virus_transient_insect_id+%3D+{{original.pk}}">Cell lines</a>
         </li>
-        {% endif %}
-        
-        {% if original.pk %}
-          <li>
-            <a href="/collection/cellline/?q-l=on&q=virus_transient_insect_id+%3D+{{original.pk}}">Cell lines</a>
-          </li>
-        {% endif %}
-        
-        {% endblock %}
+      {% endif %}
+      
+      {% endblock %}
 
     {% if has_absolute_url %}<li><a href="{{ absolute_url }}" class="viewsitelink">{% trans "View on site" %}</a></li>{% endif %}
     {% endblock %}

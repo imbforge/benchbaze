@@ -303,7 +303,7 @@ class VirusBaseFormTests(FastTenantTestCase):
             "name": "Test Virus",
             "typ_e": typ_e,
             "type_other": "" if typ_e != "other" else "Some other type",
-            "compliance_risk_group": "1",
+            "gmo_register_risk_group ": "1",
             "created_by": str(self.user.id),
             "approval_user": str(self.user.id),
             "approval_by_pi_date_time": "2024-01-01 00:00:00",

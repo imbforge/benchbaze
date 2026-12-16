@@ -302,7 +302,7 @@ class ZkbsPlasmidAdmin(admin.ModelAdmin):
     ordering = ["name"]
 
     def changelist_view(self, request, extra_context=None):
-        # Check which user is request the page and if Lab Manager, FormZ Manager or superuser
+        # Check which user is request the page and if Lab Manager, Compliance Manager or superuser
         # show update record button
 
         extra_context = extra_context or {}
@@ -324,7 +324,7 @@ class ZkbsOncogeneAdmin(admin.ModelAdmin):
     ordering = ["name", "synonym"]
 
     def changelist_view(self, request, extra_context=None):
-        # Check which user is request the page and if Lab Manager, FormZ Manager or superuser
+        # Check which user is request the page and if Lab Manager, Compliance Manager or superuser
         # show update record button
 
         extra_context = extra_context or {}
@@ -354,7 +354,7 @@ class ZkbsCellLineAdmin(admin.ModelAdmin):
     ordering = ["name"]
 
     def changelist_view(self, request, extra_context=None):
-        # Check which user is request the page and if Lab Manager, FormZ Manager or superuser
+        # Check which user is request the page and if Lab Manager, Compliance Manager or superuser
         # show update record button
 
         extra_context = extra_context or {}
