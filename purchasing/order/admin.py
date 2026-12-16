@@ -366,7 +366,8 @@ class OrderAdmin(
 
         if instance.msds_form:
             return mark_safe(
-                f'<a class="magnific-popup-iframe-msds" href="{instance.msds_form.name.url}">View</a>'
+                f'<a class="magnific-popup-iframe-msds" href="{instance.msds_form.name.url} "'
+                f'target="_blank" rel="noopener noreferrer">View</a>'
             )
         else:
             None

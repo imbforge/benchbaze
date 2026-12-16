@@ -287,7 +287,8 @@ class GmoRegisterMixin(models.Model):
     def name_for_compliance_link(self):
         """Return the pretty name of the object for compliance"""
         return format_html(
-            '{} [<a class="magnific-popup-iframe-{}" href="{}">{}</a>]',
+            '{} [<a class="magnific-popup-iframe-{}" href="{}" target="_blank" '
+            'rel="noopener noreferrer">{}</a>]',
             capfirst(self._meta.verbose_name),
             self._meta.model_name,
             get_obj_admin_change_url(self),
@@ -315,7 +316,8 @@ class InfoSheetMaxSizeMixin:
 
         if self.info_sheet:
             return format_html(
-                '<a class="magnific-popup-iframe-pdflink" href="{}">View</a>',
+                '<a class="magnific-popup-iframe-pdflink" href="{}" target="_blank" '
+                'rel="noopener noreferrer">View</a>',
                 self.info_sheet.url,
             )
         else:
@@ -477,7 +479,9 @@ class MapFileCheckPropertiesMixin:
         tenant = get_current_tenant()
         if self.map_dna:
             return mark_safe(
-                f'<a class="magnific-popup-iframe-map-dna viewlink" title="Map viewer" href="{self.map_dna_preview_url}{"&snapgene_enabled=1" if tenant.snapgene_enabled else ""}"></a>'
+                f'<a class="magnific-popup-iframe-map-dna viewlink" title="Map viewer" '
+                f'href="{self.map_dna_preview_url}{"&snapgene_enabled=1" if tenant.snapgene_enabled else ""}" '
+                f'target="_blank" rel="noopener noreferrer"></a>'
             )
         else:
             return ""
@@ -736,7 +740,8 @@ class GetNameBioagentRegisterRelatedMixin:
     @property
     def name_for_compliance_link(self):
         return format_html(
-            '{} [<a class="magnific-popup-iframe-{}" href="{}">{}</a>] + {} [<a class="magnific-popup-iframe-{}" href="{}">{}</a>]',
+            '{} [<a class="magnific-popup-iframe-{}" href="{}">{}</a>] + {} [<a class="magnific-popup-iframe-{}" '
+            'href="{}" target="_blank" rel="noopener noreferrer">{}</a>]',
             capfirst(self.parent_collection_object._meta.verbose_name),
             self.parent_collection_object._meta.model_name,
             get_obj_admin_change_url(self.parent_collection_object),

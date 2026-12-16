@@ -28,7 +28,8 @@ class MsdsFormAdmin(DjangoQLSearchMixin, admin.ModelAdmin):
     def view_file_link(self, instance):
         """Shows the url of a MSDS form as a HTML <a> tag with text View"""
         return mark_safe(
-            '<a class="magnific-popup-iframe-pdflink" href="{}">{}</a>'.format(
+            '<a class="magnific-popup-iframe-pdflink" href="{}"'
+            ' target="_blank" rel="noopener noreferrer">{}</a>'.format(
                 instance.name.url, "View"
             )
         )

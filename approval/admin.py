@@ -132,7 +132,7 @@ class ApprovalAdmin(admin.ModelAdmin):
 
         return mark_safe(
             f'<a class="magnific-popup-iframe-original-object" href="{url}" '
-            f'target="_blank">{record_name}</a>'
+            f'target="_blank" rel="noopener noreferrer">{record_name}</a>'
         )
 
     @admin.display(description="History")
@@ -147,7 +147,7 @@ class ApprovalAdmin(admin.ModelAdmin):
 
         return mark_safe(
             f'<a class="magnific-popup-iframe-history" href="{url}" '
-            'target="_blank">History</a>'
+            'target="_blank" rel="noopener noreferrer">History</a>'
         )
 
     @admin.display(description="Type", ordering="content_type")
@@ -189,6 +189,6 @@ class ApprovalAdmin(admin.ModelAdmin):
             args=(instance.id,),
         )
         return mark_safe(
-            f'<a class="magnific-popup-iframe-id" href="{url}'
-            f'?_to_field=id&_popup=1" target="_blank">{instance.id}</a>'
+            f'<a class="magnific-popup-iframe-id" href="{url}" '
+            f'target="_blank" rel="noopener noreferrer">{instance.id}</a>'
         )
