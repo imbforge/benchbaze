@@ -48,7 +48,7 @@ class ComplianceAdminSiteMixin:
             **build_formz_context(obj, Header.objects.first()),
         }
 
-        return render(request, "admin/compliance/gmo_register/formz.html", context)
+        return render(request, "admin/compliance/gmoregisterentry/formz.html", context)
 
     def upload_zkbs_excel_file_view(self, request, *args, **kwargs):
         """View for form to upload Excel files from ZKBS and update

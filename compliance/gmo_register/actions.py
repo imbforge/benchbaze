@@ -26,7 +26,7 @@ def formz_as_html(modeladmin, request, queryset):
     response["Content-Disposition"] = f'attachment; filename="{zip_filename}"'
 
     # Generate zip file
-    template = get_template("admin/compliance/gmo_register/formz_for_export.html")
+    template = get_template("admin/compliance/gmoregisterentry/formz_for_export.html")
     with zipfile.ZipFile(response, "w", zipfile.ZIP_DEFLATED) as zip_file:
         # Loop through queryset and generate html for each entry
         for gmo_register_entry in queryset:
