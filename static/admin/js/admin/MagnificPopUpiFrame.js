@@ -1,4 +1,5 @@
 $(document).ready(function () {
+  // Find all links with a class that starts with "magnific-popup-iframe"
   const magnificPopupLinks = [...document.querySelectorAll("a[class]")].filter(
     (link) =>
       [...link.classList].some((className) =>
@@ -6,6 +7,8 @@ $(document).ready(function () {
       )
   );
 
+  // Update the href of each link to include the required query parameters
+  // to open an admin change view as a popup
   magnificPopupLinks.forEach((link) => {
     const href = link.getAttribute("href");
     if (!href) return;
@@ -23,6 +26,7 @@ $(document).ready(function () {
     );
   });
 
+  // Get unique class IDs for links that start with "magnific-popup-iframe-"
   const discoveredClassIds = magnificPopupLinks.flatMap((link) =>
     [...link.classList].filter((className) =>
       className.startsWith("magnific-popup-iframe-")
@@ -30,6 +34,7 @@ $(document).ready(function () {
   );
   const classIds = [...new Set(discoveredClassIds)];
 
+  // Initialize Magnific Popup for each unique class ID
   for (const classId of classIds) {
     $(`.${classId}`).magnificPopup({
       type: "iframe",
