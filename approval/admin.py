@@ -131,8 +131,8 @@ class ApprovalAdmin(admin.ModelAdmin):
         record_name = record_name[:50] + "..." if len(record_name) > 50 else record_name
 
         return mark_safe(
-            '<a class="magnific-popup-iframe-original-object" href='
-            f'"{url}?_to_field=id&_popup=1&_approval=1" target="_blank">{record_name}</a>'
+            f'<a class="magnific-popup-iframe-original-object" href="{url}" '
+            f'target="_blank">{record_name}</a>'
         )
 
     @admin.display(description="History")
@@ -146,8 +146,8 @@ class ApprovalAdmin(admin.ModelAdmin):
         )
 
         return mark_safe(
-            '<a class="magnific-popup-iframe-history" href="'
-            f'{url}?_to_field=id&_popup=1" target="_blank">History</a>'
+            f'<a class="magnific-popup-iframe-history" href="{url}" '
+            'target="_blank">History</a>'
         )
 
     @admin.display(description="Type", ordering="content_type")
