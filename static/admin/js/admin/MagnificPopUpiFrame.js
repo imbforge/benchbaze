@@ -1,5 +1,36 @@
 $(document).ready(function () {
-  for (classId of MagnificiFrameClassIds) {
+  const magnificPopupLinks = [...document.querySelectorAll("a[class]")].filter(
+    (link) =>
+      [...link.classList].some((className) =>
+        className.startsWith("magnific-popup-iframe")
+      )
+  );
+
+  magnificPopupLinks.forEach((link) => {
+    const href = link.getAttribute("href");
+    if (!href) return;
+
+    const [pathAndQuery, hash = ""] = href.split("#", 2);
+    const [path, query = ""] = pathAndQuery.split("?", 2);
+    const params = new URLSearchParams(query);
+
+    params.set("_to_field", "id");
+    params.set("_popup", "1");
+
+    link.setAttribute(
+      "href",
+      `${path}?${params.toString()}${hash ? `#${hash}` : ""}`
+    );
+  });
+
+  const discoveredClassIds = magnificPopupLinks.flatMap((link) =>
+    [...link.classList].filter((className) =>
+      className.startsWith("magnific-popup-iframe-")
+    )
+  );
+  const classIds = [...new Set(discoveredClassIds)];
+
+  for (const classId of classIds) {
     $(`.${classId}`).magnificPopup({
       type: "iframe",
 

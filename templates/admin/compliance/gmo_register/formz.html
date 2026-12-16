@@ -456,55 +456,6 @@
   <div id="footer"></div>
   <script type="text/javascript" src="{% static 'admin/js/vendor/jquery/jquery.js' %}"></script>
   <script type="text/javascript" src="{% static 'admin/js/vendor/jquery.magnific-popup.min.js' %}"></script>
-  <script type="text/javascript">
-    const equalizeGmoRegisterMainTableWidths = () => {
-      // Get all tables with the class 'gmo-register-main-table'
-      //
-      const tables = [...document.querySelectorAll('.gmo-register-main-table')];
-
-      tables.forEach(table => table.style.width = '');
-      // Find the widest table
-      const widestTable = Math.max(...tables.map(table => table.getBoundingClientRect().width));
-      // Set all tables to the width of the widest table
-      tables.forEach(table => table.style.width = `${widestTable}px`);
-    };
-
-    // Call the function on page load and window resize
-    window.addEventListener('load', equalizeGmoRegisterMainTableWidths);
-    window.addEventListener('resize', equalizeGmoRegisterMainTableWidths);
-
-    // Find all links with classes starting with "magnific-popup-iframe-"
-    const magnificPopupLinks = [...document.querySelectorAll('a[class]')].filter(link =>
-      [...link.classList].some(className =>
-        className.startsWith('magnific-popup-iframe')
-      )
-    );
-
-    magnificPopupLinks.forEach(link => {
-      // Add the _to_field and _popup parameters to each link
-      const href = link.getAttribute('href');
-      if (!href) return;
-
-      const [pathAndQuery, hash = ''] = href.split('#', 2);
-      const [path, query = ''] = pathAndQuery.split('?', 2);
-      const params = new URLSearchParams(query);
-
-      params.set('_to_field', 'id');
-      params.set('_popup', '1');
-
-      link.setAttribute('href', `${path}?${params.toString()}${hash ? `#${hash}` : ''}`);
-    });
-
-    // Initialize Magnific Popup for all links with classes starting with "magnific-popup-iframe-"
-    const MagnificiFrameClassIds = [
-      ...new Set(
-        magnificPopupLinks.flatMap(link =>
-          [...link.classList].filter(className =>
-            className.startsWith('magnific-popup-iframe-')
-          )
-        )
-      )
-    ];
-  </script>
+  <script type="text/javascript" src="{% static 'admin/js/admin/gmo_register_formz.js' %}"></script>
   <script type="text/javascript" src="{% static 'admin/js/admin/MagnificPopUpiFrame.js' %}"></script>
 {% endblock %}
