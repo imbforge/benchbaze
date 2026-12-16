@@ -1,0 +1,39 @@
+<div id="gmo-register-header-info">
+  {% if compliance_header %}
+    <h2>Betreiber</h2>
+    <table class="gmo-register-details-table gmo-register-main-table">
+      <tbody>
+        <tr>
+          <th scope="row">Bezeichnung</th>
+          <td>{{ compliance_header.operator }}</td>
+        </tr>
+        <tr>
+          <th scope="row">Anschrift</th>
+          <td>{{ compliance_header.address }}</td>
+        </tr>
+        <tr>
+          <th scope="row">Beauftragter für Biologische Sicherheit</th>
+          <td>{{ compliance_header.name_biosafety_officer }}</td>
+        </tr>
+        <tr>
+          <th scope="row">S1 Genehmigung</th>
+          <td>
+            {{ compliance_header.s1_approval_file_num }};
+            erteilt am {{ compliance_header.s1_approval_date|date:"d.m.Y" }}
+          </td>
+        </tr>
+        {% if gmo_register_entry.gmo_register_s2 %}
+          <tr>
+            <th scope="row">S2 Genehmigung</th>
+            <td>
+              {{ compliance_header.s2_approval_file_num }};
+              erteilt am {{ compliance_header.s2_approval_date|date:"d.m.Y" }}
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  {% else %}
+    <h2>Kein Betreiber</h2>
+  {% endif %}
+</div>

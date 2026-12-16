@@ -7,6 +7,7 @@ from django.urls import path, re_path
 from django.utils.encoding import force_str
 from django.utils.text import capfirst
 
+from .utils import build_formz_context
 from .models import GmoRegisterEntry, Header
 from .update_zkbs_records import (
     update_zkbs_celllines,
@@ -36,20 +37,6 @@ class ComplianceAdminSiteMixin:
         if content_object is None:
             raise Http404
 
-        # Get the effective zkbs_cell_line for the gmo_register_entry and set it
-        # as an attribute on the object
-        obj.effective_zkbs_cell_line = obj.get_effective_zkbs_cell_line()
-
-        # Get the sequence features for the content object, filter them into common and uncommon features,
-        # and set them as attributes on the content object
-        sequence_features = content_object.gmo_register_sequence_features
-        content_object.gmo_register_sequence_features_uncommon = (
-            sequence_features.filter(common_feature=False)
-        )
-        content_object.gmo_register_sequence_features_common = sequence_features.filter(
-            common_feature=True
-        )
-
         opts = GmoRegisterEntry._meta
 
         context = {
@@ -58,9 +45,7 @@ class ComplianceAdminSiteMixin:
             "module_name": capfirst(opts.verbose_name_plural),
             "opts": opts,
             "app_label": opts.app_label,
-            "compliance_header": Header.objects.first(),
-            "gmo_register_entry": obj,
-            "content_object": content_object,
+            **build_formz_context(obj, Header.objects.first()),
         }
 
         return render(request, "admin/compliance/gmo_register/formz.html", context)

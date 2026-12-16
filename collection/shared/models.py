@@ -296,9 +296,15 @@ class GmoRegisterMixin(models.Model):
 
     @property
     def name_for_compliance_text(self):
-        """Return the pretty name of the object for compliance"""
+        """Return the pretty name of the object for compliance."""
 
         return f"{capfirst(self._meta.verbose_name)} [{self}]"
+
+    @property
+    def name_for_compliance_file(self):
+        """Return a concise name for use in compliance filenames."""
+
+        return f"{capfirst(self._meta.verbose_name)} [{self.id}]"
 
 
 class InfoSheetMaxSizeMixin:
@@ -516,8 +522,10 @@ class CommonCollectionModelPropertiesMixin:
     @property
     def all_instock_plasmids(self):
         """Returns all plasmids present in the stocked organism"""
+        from django.apps import apps
 
-        return []
+        Plasmid = apps.get_model("collection", "Plasmid")
+        return Plasmid.objects.none()
 
     @property
     def all_transient_episomal_plasmids(self):
@@ -746,6 +754,17 @@ class GetNameBioagentRegisterRelatedMixin:
         return (
             f"{capfirst(self.parent_collection_object._meta.verbose_name)} [{self.parent_collection_object}] + "
             + f"{capfirst(self.child_collection_object._meta.verbose_name)} [{self.child_collection_object}]"
+        )
+
+    @property
+    def name_for_compliance_file(self):
+        """Return a concise name for use in compliance filenames."""
+
+        return (
+            f"{capfirst(self.parent_collection_object._meta.verbose_name)} "
+            f"[{self.parent_collection_object.id}] + "
+            f"{capfirst(self.child_collection_object._meta.verbose_name)} "
+            f"[{self.child_collection_object.id}]"
         )
 
     def approval_formatted(self):
