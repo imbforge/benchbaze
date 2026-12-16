@@ -27,7 +27,6 @@
   {% block map_dna_change_form_script %}{% endblock %}
   <script type="text/javascript" src="{% static 'admin/js/vendor/jquery.magnific-popup.min.js' %}"></script>
   <script type="text/javascript">
-    const MagnificiFrameClassIds = ['magnific-popup-iframe-map-dna', "magnific-popup-iframe-findoligos"];
     const OVE_URL = "{% settings_value 'OVE_URL'|escapejs %}";
     const MEDIA_URL = "{{ MEDIA_URL|escapejs }}";
     const SNAPGENE_ENABLED = {% if snapgene_enabled %}true{% else %}false{% endif %};
