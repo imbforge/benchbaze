@@ -1,7 +1,5 @@
 from django.db.models import Prefetch
 
-from .models import GmoRegisterEntry
-
 
 def build_formz_context(gmo_register_entry, compliance_header):
     """Build context for Formblatt Z template"""
@@ -17,11 +15,14 @@ def build_formz_context(gmo_register_entry, compliance_header):
     locations = list(content_object.gmo_register_locations)
 
     # Prefetch related instock plasmids and their associated GMO register entries
+    gmo_register_entry_model = type(gmo_register_entry)
     instock_plasmids = list(
         content_object.all_instock_plasmids.prefetch_related(
             Prefetch(
                 "gmo_register_entry",
-                queryset=GmoRegisterEntry.objects.select_related("zkbs_plasmid"),
+                queryset=gmo_register_entry_model.objects.select_related(
+                    "zkbs_plasmid"
+                ),
                 to_attr="prefetched_gmo_register_entry_list",
             )
         )
