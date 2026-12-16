@@ -24,6 +24,8 @@ $(document).ready(function () {
       "href",
       `${path}?${params.toString()}${hash ? `#${hash}` : ""}`
     );
+    link.setAttribute("target", "_blank");
+    link.setAttribute("rel", "noopener noreferrer");
   });
 
   // Get unique class IDs for links that start with "magnific-popup-iframe-"

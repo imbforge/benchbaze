@@ -480,8 +480,7 @@ class MapFileCheckPropertiesMixin:
         if self.map_dna:
             return mark_safe(
                 f'<a class="magnific-popup-iframe-map-dna viewlink" title="Map viewer" '
-                f'href="{self.map_dna_preview_url}{"&snapgene_enabled=1" if tenant.snapgene_enabled else ""}" '
-                f'target="_blank" rel="noopener noreferrer"></a>'
+                f'href="{self.map_dna_preview_url}{"&snapgene_enabled=1" if tenant.snapgene_enabled else ""}"></a>'
             )
         else:
             return ""
@@ -740,8 +739,7 @@ class GetNameBioagentRegisterRelatedMixin:
     @property
     def name_for_compliance_link(self):
         return format_html(
-            '{} [<a class="magnific-popup-iframe-{}" href="{}">{}</a>] + {} [<a class="magnific-popup-iframe-{}" '
-            'href="{}" target="_blank" rel="noopener noreferrer">{}</a>]',
+            '{} [<a class="magnific-popup-iframe-{}" href="{}">{}</a>] + {} [<a class="magnific-popup-iframe-{}" href="{}">{}</a>]',
             capfirst(self.parent_collection_object._meta.verbose_name),
             self.parent_collection_object._meta.model_name,
             get_obj_admin_change_url(self.parent_collection_object),

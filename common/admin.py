@@ -388,8 +388,7 @@ class DocFileInlineMixin(ExistingInlineMixin):
     def get_doc_short_name(self, instance):
         if instance.name and instance.name.name.endswith("pdf"):
             return mark_safe(
-                f'<a class="magnific-popup-iframe-pdflink" href="{instance.name.url}" '
-                'target="_blank" rel="noopener noreferrer">View PDF</a>'
+                f'<a class="magnific-popup-iframe-pdflink" href="{instance.name.url}">View PDF</a>'
             )
         return mark_safe(f'<a href="{instance.name.url}">Download</a>')
 

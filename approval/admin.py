@@ -4,6 +4,7 @@ from django.urls import reverse
 from django.utils.safestring import mark_safe
 from django.utils.text import capfirst
 
+from collection.shared.utilities import get_gmo_register_entry
 from common.filters import ContentTypeFilter
 from compliance.models import GmoRegisterEntry, Project
 from purchasing.models import Order
@@ -15,7 +16,6 @@ from .search import (
     MessageExistsFilter,
     MessageSentFilter,
 )
-from collection.shared.utilities import get_gmo_register_entry
 
 
 class ApprovalAdmin(admin.ModelAdmin):
@@ -131,8 +131,7 @@ class ApprovalAdmin(admin.ModelAdmin):
         record_name = record_name[:50] + "..." if len(record_name) > 50 else record_name
 
         return mark_safe(
-            f'<a class="magnific-popup-iframe-original-object" href="{url}" '
-            f'target="_blank" rel="noopener noreferrer">{record_name}</a>'
+            f'<a class="magnific-popup-iframe-original-object" href="{url}">{record_name}</a>'
         )
 
     @admin.display(description="History")
@@ -146,8 +145,7 @@ class ApprovalAdmin(admin.ModelAdmin):
         )
 
         return mark_safe(
-            f'<a class="magnific-popup-iframe-history" href="{url}" '
-            'target="_blank" rel="noopener noreferrer">History</a>'
+            f'<a class="magnific-popup-iframe-history" href="{url}">History</a>'
         )
 
     @admin.display(description="Type", ordering="content_type")
@@ -189,6 +187,5 @@ class ApprovalAdmin(admin.ModelAdmin):
             args=(instance.id,),
         )
         return mark_safe(
-            f'<a class="magnific-popup-iframe-id" href="{url}" '
-            f'target="_blank" rel="noopener noreferrer">{instance.id}</a>'
+            f'<a class="magnific-popup-iframe-id" href="{url}">{instance.id}</a>'
         )
