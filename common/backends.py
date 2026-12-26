@@ -59,7 +59,8 @@ class OwnOIDCAuthenticationBackend(OIDCAuthenticationBackend):
         user_email = user_info.get("email", "").lower()
         user_groups = user_info.get("role", [])
         if not (
-            self.user_belongs_to_groups(
+            self.request.tenant.oidc_allow_all_groups
+            or self.user_belongs_to_groups(
                 user_groups, self.request.tenant.oidc_allowed_groups
             )
             or user_email in self.request.tenant.oidc_allowed_user_emails
