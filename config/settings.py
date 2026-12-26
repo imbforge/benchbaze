@@ -261,7 +261,7 @@ LOGGING = {
 
 # OIDC settings
 LOGIN_REDIRECT_URL = "/login/"
-LOGOUT_REDIRECT_URL = "/logout/"
+LOGOUT_REDIRECT_URL = "/"
 if OIDC_ENABLE:
     AUTHENTICATION_BACKENDS = [
         "common.backends.OwnOIDCAuthenticationBackend"

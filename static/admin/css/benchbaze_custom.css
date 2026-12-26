@@ -1,9 +1,100 @@
+/* Make SVG icons in the admin interface smaller */
+img[src*="/admin/img/"][src*=".svg"][width="24"][height="24"] {
+  width: 16px;
+  height: 16px;
+}
+
+/* Adjust the size of the date and clock icons in the datetime shortcuts */
+.datetimeshortcuts .date-icon {
+  background-size: 16px auto;
+}
+
+.datetimeshortcuts a:focus .date-icon,
+.datetimeshortcuts a:hover .date-icon {
+  background-position: 0 -16px;
+}
+
+.datetimeshortcuts .clock-icon,
+.datetimeshortcuts .date-icon {
+  height: 16px;
+  width: 16px;
+}
+
 .bb-icon-svg {
-  height: 0.8rem;
+  display: block;
+  height: 1rem;
   width: auto;
-  vertical-align: -0.15rem;
 }
 
 .bb-nowrap {
   white-space: nowrap;
+}
+
+#user-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.bb-welcome {
+  white-space: nowrap;
+}
+
+.bb-user-links {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.bb-user-links > * {
+  flex: 0 0 auto;
+  border: 0 !important;
+  margin: 0 2px !important;
+  text-decoration: none !important;
+}
+
+.bb-vertical-divider {
+  border: none;
+  width: 1px;
+  height: 0.8rem;
+  background-color: var(--header-color);
+  border-radius: 1px;
+  margin: 0;
+  padding: 0 !important;
+}
+
+#logout-form {
+  display: contents;
+}
+
+#logout-form > button,
+#user-tools .bb-user-links > #logout-form > button {
+  display: flex;
+  align-items: center;
+  border: 0 !important;
+  padding: 0;
+  line-height: 0;
+  margin: 0 2px !important;
+}
+
+#user-tools .bb-user-links > a:hover,
+#user-tools .bb-user-links button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+#user-tools .bb-user-links > a:focus-visible,
+#user-tools .bb-user-links button:focus-visible {
+  outline: 2px solid var(--header-link-color);
+  outline-offset: 2px;
+}
+
+.theme-toggle svg {
+  height: 1.5rem;
+  width: 1.5rem;
+  margin: -0.25rem;
+  transform: scale(0.6667);
+  transform-origin: center;
 }

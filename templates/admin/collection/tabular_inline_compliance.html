@@ -4,11 +4,12 @@
 .compliance-inline .highlighted {
   border: 2px solid var(--accent);
 }
-.compliance-inline details {
+.compliance-inline td > details {
   min-width: 16em;
 }
-.compliance-inline details summary {
-  display: block;
+.compliance-inline td > details > summary {
+  display: list-item;
+  list-style-position: inside;
   padding: 8px;
   border: 1px solid var(--border-color);
   border-radius: 4px;
@@ -19,24 +20,11 @@
   letter-spacing: 0.5px;
   text-transform: uppercase;
 }
-.compliance-inline details summary::-webkit-details-marker {
-  display: none;
-}
-.compliance-inline details[open] summary {
+.compliance-inline td > details[open] > summary {
   border-color: var(--primary);
   border-radius: 0;
   background: var(--primary);
   color: var(--header-link-color);
-}
-.compliance-inline details summary .register-toggle {
-  color: var(--link-fg);
-}
-.compliance-inline details[open] summary .register-toggle {
-  color: var(--header-link-color);
-}
-.compliance-inline details:not([open]) .register-hide,
-.compliance-inline details[open] .register-show {
-  display: none;
 }
 .compliance-inline .register-field {
   margin-top: 1em;
@@ -57,8 +45,10 @@
      data-inline-formset="{{ inline_admin_formset.inline_formset_data }}">
   <div class="tabular inline-related">
     {{ inline_admin_formset.formset.management_form }}
-    <fieldset class="module {{ inline_admin_formset.classes }}">
-      <h2>{{ inline_admin_formset.opts.verbose_name_plural|capfirst }}</h2>
+    <fieldset class="module {{ inline_admin_formset.classes }}" aria-labelledby="{{ inline_admin_formset.formset.prefix }}-heading">
+      {% if inline_admin_formset.is_collapsible %}<details><summary>{% endif %}
+      <h2 id="{{ inline_admin_formset.formset.prefix }}-heading" class="inline-heading">{{ inline_admin_formset.opts.verbose_name_plural|capfirst }}</h2>
+      {% if inline_admin_formset.is_collapsible %}</summary>{% endif %}
       {{ inline_admin_formset.formset.non_form_errors }}
       <table>
         <thead>
@@ -72,8 +62,8 @@
                 </th>
               {% endif %}
             {% endfor %}
-            <th>{% trans "GMO register" %}</th>
-            <th>{% trans "Biological agent register" %}</th>
+            <th></th>
+            <th></th>
             {% if inline_admin_formset.formset.can_delete %}<th>{% trans "Delete?" %}</th>{% endif %}
           </tr>
         </thead>
@@ -115,11 +105,7 @@
                 {% else %}
                   <td class="{% if fieldset.name == 'Biological agent register' %}biological-agent-register{% else %}gmo-register{% endif %}">
                     <details{% if inline_admin_form.form.errors or not inline_admin_form.original %} open{% endif %}>
-                      <summary>
-                        {% trans "Entry" %}
-                        <span class="register-toggle register-show">({% trans "Show" %})</span>
-                        <span class="register-toggle register-hide">({% trans "Hide" %})</span>
-                      </summary>
+                      <summary>{% translate fieldset.name %}</summary>
                       {% for line in fieldset %}
                         {% for field in line %}
                           {% if field.is_readonly or not field.field.is_hidden %}
@@ -144,6 +130,7 @@
           {% endfor %}
         </tbody>
       </table>
+      {% if inline_admin_formset.is_collapsible %}</details>{% endif %}
     </fieldset>
   </div>
 </div>

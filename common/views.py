@@ -1,7 +1,9 @@
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.views import LoginView, LogoutView
 from django.http import JsonResponse
+from django.urls import reverse
 from rest_framework import permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -34,15 +36,11 @@ class OwnLoginView(LoginView):
 
 
 class OwnLogoutView(LogoutView):
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context["lab_name"] = self.request.tenant.lab_name
-        return context
-
     def post(self, request, *args, **kwargs):
         response = super().post(request, *args, **kwargs)
         if "benchbaze-api" in [h.lower() for h in request.headers]:
             return JsonResponse({"success": True})
+        messages.success(request, "You have successfully logged out.")
         return response
 
 
@@ -53,7 +51,7 @@ class SettingsApiView(APIView):
         settings = {
             "lab_name": request.tenant.lab_name,
             "login_url": LOGIN_REDIRECT_URL,
-            "logout_url": LOGOUT_REDIRECT_URL,
+            "logout_url": reverse("logout"),
             "docs_url": request.tenant.docs_url,
             "impressum_url": IMPRESSUM_URL,
             "data_protection_url": DATA_PROTECTION_URL,

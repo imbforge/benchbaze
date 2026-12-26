@@ -87,13 +87,21 @@ class EpisomalPlasmidInlineRenderingTests(FastTenantTestCase):
         self.assertNotIn("column-gmo_", headers)
         self.assertEqual(rows.count("<details open>"), 2)
         self.assertIn('<label class="required"', rows)
-        self.assertEqual(rows.count("Entry"), 2)
-        self.assertIn('class="register-toggle register-show">(Show)</span>', rows)
-        self.assertIn('class="register-toggle register-hide">(Hide)</span>', rows)
+        self.assertIn("<summary>GMO register</summary>", rows)
+        self.assertIn("<summary>Biological agent register</summary>", rows)
         self.assertIn("-__prefix__-biological_agent_risk_group", rows)
         self.assertIn("-__prefix__-gmo_risk_group", rows)
         self.assertIn('class="biological-agent-register">', rows)
         self.assertIn('class="gmo-register">', rows)
+
+    def test_collapsible_inline_uses_django_details_markup(self):
+        self.inline.classes = ["collapse"]
+
+        _, html = self.render_inline()
+
+        self.assertIn('class="module collapse"', html)
+        self.assertIn("<details><summary>", html)
+        self.assertIn('class="inline-heading">', html)
 
     def test_gmo_autocomplete_uses_forward_register_relation(self):
         projects_widget = self.formset_class.form.base_fields["gmo_projects"].widget

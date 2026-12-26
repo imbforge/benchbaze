@@ -1,8 +1,8 @@
 import datetime
 import json
 
-from adminactions.mass_update import (
-    ActionInterrupted,
+from adminactions.exceptions import ActionInterruptedError
+from adminactions.signals import (
     adminaction_end,
     adminaction_requested,
     adminaction_start,
@@ -182,7 +182,7 @@ def mass_update(modeladmin, request, queryset):
             queryset=queryset,
             modeladmin=modeladmin,
         )
-    except ActionInterrupted as e:
+    except ActionInterruptedError as e:
         messages.error(request, str(e))
         return
 
@@ -224,7 +224,7 @@ def mass_update(modeladmin, request, queryset):
                     modeladmin=modeladmin,
                     form=form,
                 )
-            except ActionInterrupted as e:
+            except ActionInterruptedError as e:
                 messages.error(request, str(e))
                 return HttpResponseRedirect(request.get_full_path())
 

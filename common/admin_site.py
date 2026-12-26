@@ -194,8 +194,8 @@ class OwnAdminSite(OrderAdminSite, ComplianceAdminSiteMixin, admin.AdminSite):
 
         # Content-Type must be explicitely passed
         # NGINX will not set it itself
-        mimetype, encoding = mimetypes.guess_type(url_path)
-        response["Content-Type"] = mimetype
+        mimetype, encoding = mimetypes.guess_type(url_path or "index.html")
+        response["Content-Type"] = mimetype or "application/octet-stream"
         response["X-Accel-Redirect"] = f"/{kwargs['root_path']}_secret/{url_path}"
         return response
 

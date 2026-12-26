@@ -1,6 +1,10 @@
+from django.contrib.admin.helpers import InlineAdminFormSet
+from django.contrib.admin.sites import AdminSite
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from django.forms import ValidationError
+from django.template.loader import render_to_string
+from django.test import RequestFactory
 from django_tenants.test.cases import FastTenantTestCase
 
 from collection.antibody.models import Antibody
@@ -9,6 +13,7 @@ from collection.inhibitor.models import Inhibitor
 from collection.plasmid.models import Plasmid
 from compliance.models import Species
 
+from .admin import LocationInline
 from .models import Location, LocationItem, LocationName, Storage
 
 User = get_user_model()
@@ -70,6 +75,33 @@ def _make_location_item(location, content_object, **kwargs):
     }
     defaults.update(kwargs)
     return LocationItem.objects.create(**defaults)
+
+
+class LocationInlineRenderingTests(FastTenantTestCase):
+    def test_collapsible_tabular_inline_uses_django_details_markup(self):
+        request = RequestFactory().get("/")
+        request.user = User.objects.create_superuser(
+            email="location-inline@example.com", password="password"
+        )
+        inline = LocationInline(Storage, AdminSite())
+        inline.classes = ["collapse"]
+        storage = Storage()
+        formset_class = inline.get_formset(request, storage)
+        formset = formset_class(instance=storage)
+        inline_formset = InlineAdminFormSet(
+            inline,
+            formset,
+            inline.get_fieldsets(request, storage),
+            model_admin=inline,
+        )
+
+        html = render_to_string(
+            inline.template, {"inline_admin_formset": inline_formset}
+        )
+
+        self.assertIn('class="module collapse"', html)
+        self.assertIn("<details><summary>", html)
+        self.assertIn('class="inline-heading">', html)
 
 
 class LocationNameModelTest(FastTenantTestCase):

@@ -317,6 +317,40 @@ body {
   border-color: var(--bb-danger-border);
 }
 
+.alert-error {
+  color: var(--bb-danger-text);
+  background-color: var(--bb-danger-bg);
+  border-color: var(--bb-danger-border);
+}
+
+.alert-success {
+  color: #176b42;
+  background-color: #edf9f2;
+  border-color: #a9dfbd;
+}
+
+.alert-warning {
+  color: #805b10;
+  background-color: #fff8e6;
+  border-color: #f0d58a;
+}
+
+.alert-info,
+.alert-debug {
+  color: #245b78;
+  background-color: #eef7fb;
+  border-color: #b8dcea;
+}
+
+.field-errors {
+  color: var(--bb-danger-text);
+  font-size: 0.85rem;
+}
+
+.field-errors p {
+  margin: 0 0 6px;
+}
+
 .text-center {
   text-align: center;
 }

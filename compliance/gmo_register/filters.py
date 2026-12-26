@@ -5,7 +5,18 @@ from django.db.models import Q
 from django.utils import timezone
 
 
-class OrganismEffectiveCreatedDateFilter(admin.SimpleListFilter):
+class SingleValueListFilterMixin:
+    def __init__(self, request, params, model, model_admin):
+        params = {
+            key: value if isinstance(value, (list, tuple)) else [value]
+            for key, value in params.items()
+        }
+        super().__init__(request, params, model, model_admin)
+
+
+class OrganismEffectiveCreatedDateFilter(
+    SingleValueListFilterMixin, admin.SimpleListFilter
+):
     title = "organism created"
     parameter_name = "effective_created_date"
 
@@ -40,7 +51,7 @@ class OrganismEffectiveCreatedDateFilter(admin.SimpleListFilter):
         return queryset.filter(explicit | fallback)
 
 
-class OrganismDestroyedDateFilter(admin.SimpleListFilter):
+class OrganismDestroyedDateFilter(SingleValueListFilterMixin, admin.SimpleListFilter):
     title = "organism destroyed"
     parameter_name = "organism_destroyed"
 

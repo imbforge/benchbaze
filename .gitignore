@@ -1,5 +1,8 @@
 # Project-specific
 uploads/
+.env
+.env.*
+!.env.example
 logs/
 .logs
 .logs/

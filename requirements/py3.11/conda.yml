@@ -1,14 +1,16 @@
 name: benchbaze-py3.11.15
 channels:
-  - defaults
-  - bioconda
   - conda-forge
+  - bioconda
+  - defaults
 dependencies:
-  - pip
   - python=3.11.15
+  - uv
   - curl
   - ripgrep
   - blast=2.16.0
+  # BLAST 2.16 cannot read the pLannotate SnapGene database with LMDB 1.0.
+  - lmdb=0.9.31
   - diamond=2.1.10
   - trnascan-se=2.0.12
   - uwsgi=2.0.21

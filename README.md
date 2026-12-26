@@ -52,24 +52,62 @@ Edit `config/private_settings.py` to set relevant values for your database, emai
 
 ### 2. Install Python dependencies
 
-Install from the pinned requirement file:
+Conda supplies Python and external tools that are not distributed through
+PyPI:
 
 ```bash
-conda create -n benchbaze -f requirements/conda.yml
-conda activate benchbaze
+conda env create -f requirements/py3.11/conda.yml
+conda activate benchbaze-py3.11.15
+uv --version
 ```
 
+Install the Python runtime dependencies into the active Conda environment:
+
 ```bash
-python -m pip install -r requirements/prod.txt
+UV_PROJECT_ENVIRONMENT="$CONDA_PREFIX" uv sync \
+  --project requirements/py3.11 \
+  --inexact
 ```
 
 For development dependencies:
 
 ```bash
-python -m pip install -r requirements/dev.txt
+UV_PROJECT_ENVIRONMENT="$CONDA_PREFIX" uv sync \
+  --project requirements/py3.11 \
+  --group dev \
+  --inexact
+```
+
+For this Conda-based workflow, set `UV_PROJECT_ENVIRONMENT="$CONDA_PREFIX"` so
+uv installs into the active Conda environment; uv's `--active` option does not
+reliably recognize Conda environments. Keep `--inexact` so uv does not remove
+packages managed by Conda.
+
+For production, install without development dependencies and use the committed
+lock file:
+
+```bash
+UV_PROJECT_ENVIRONMENT="$CONDA_PREFIX" uv sync \
+  --project requirements/py3.11 \
+  --frozen \
+  --no-dev \
+  --inexact
+```
+
+When dependencies change, update `requirements/py3.11/pyproject.toml` and
+regenerate the lock file:
+
+```bash
+uv lock --project requirements/py3.11
 ```
 
 ### 3. Initialize the database
+
+Check the Django configuration:
+
+```bash
+python manage.py check
+```
 
 Create and migrate the PostgreSQL database:
 
@@ -77,10 +115,13 @@ Create and migrate the PostgreSQL database:
 python manage.py migrate
 ```
 
-Create a superuser:
+Create the initial tenant and its superuser. Set `DJANGO_SUPERUSER_EMAIL` and
+`DJANGO_SUPERUSER_PASSWORD` in your environment first. Optionally set
+`DEFAULT_TENANT_DOMAIN` to the tenant's hostname; it defaults to `localhost`.
+The command skips creation if a tenant already exists.
 
 ```bash
-python manage.py createsuperuser
+python manage.py create_default_tenant
 ```
 
 ### 4. Collect static assets

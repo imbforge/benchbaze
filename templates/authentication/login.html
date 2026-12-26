@@ -4,15 +4,19 @@
     <h3>Sign In</h3>
   </header>
 
-  {% if form.errors or messages %}
-  <div class="alert alert-danger" role="alert">
-    {% if form.errors %}
-    <p>Your username and/or password are not valid. Please try again.</p>
-    {% endif %} {% if messages %} {% for message in messages %}
-    <p>{{ message|capfirst }}</p>
-    {% endfor %} {% endif %}
-  </div>
+  {% if form.non_field_errors %}
+    <div class="alert alert-danger" role="alert">
+      {% for error in form.non_field_errors %}
+        <p>{{ error }}</p>
+      {% endfor %}
+    </div>
   {% endif %}
+
+  {% for message in messages %}
+    <div class="alert alert-{{ message.tags|default:'info' }}" role="alert">
+      <p>{{ message| safe }}</p>
+    </div>
+  {% endfor %}
 
   {% if oidc_enable %}
   <form method="get" action="{% url 'oidc_authentication_init' %}">
@@ -47,25 +51,38 @@
 
   <div
     id="bb-auth-form-panel"
-    class="bb-auth-form-panel{% if oidc_enable %} is-collapsed{% endif %}"
-    {% if oidc_enable %}hidden{% endif %}
+    class="bb-auth-form-panel{% if oidc_enable and not form.errors %} is-collapsed{% endif %}"
+    data-initial-expanded="{{ form.errors|yesno:'true,false' }}"
+    {% if oidc_enable and not form.errors %}hidden{% endif %}
   >
     {% if oidc_enable %}
     <template id="bb-auth-form-template">
       <form class="bb-auth-form" method="post" action="">
         {% csrf_token %}
         <label for="id_username">{{username_field|capfirst}}</label>
+        {% if form.username.errors %}
+          <div class="field-errors" id="id_username_errors">
+            {% for error in form.username.errors %}<p>{{ error }}</p>{% endfor %}
+          </div>
+        {% endif %}
         <input
           type="text"
           class="form-control"
           id="id_username"
           name="username"
+          value="{{ form.username.value|default_if_none:'' }}"
           placeholder="Your {{username_field|capfirst}}"
           required=""
           autofocus=""
+          {% if form.username.errors %}aria-invalid="true" aria-describedby="id_username_errors"{% endif %}
         />
 
         <label for="id_password">Password</label>
+        {% if form.password.errors %}
+          <div class="field-errors" id="id_password_errors">
+            {% for error in form.password.errors %}<p>{{ error }}</p>{% endfor %}
+          </div>
+        {% endif %}
         <input
           type="password"
           class="form-control"
@@ -73,6 +90,7 @@
           name="password"
           placeholder="Your password"
           required=""
+          {% if form.password.errors %}aria-invalid="true" aria-describedby="id_password_errors"{% endif %}
         />
 
         <input class="btn btn-lg btn-primary btn-block" type="submit" value="Log In" />
@@ -87,17 +105,29 @@
     <form class="bb-auth-form" method="post" action="">
       {% csrf_token %}
       <label for="id_username">{{username_field|capfirst}}</label>
+      {% if form.username.errors %}
+        <div class="field-errors" id="id_username_errors">
+          {% for error in form.username.errors %}<p>{{ error }}</p>{% endfor %}
+        </div>
+      {% endif %}
       <input
         type="text"
         class="form-control"
         id="id_username"
         name="username"
+        value="{{ form.username.value|default_if_none:'' }}"
         placeholder="Your {{username_field|capfirst}}"
         required=""
         autofocus=""
+        {% if form.username.errors %}aria-invalid="true" aria-describedby="id_username_errors"{% endif %}
       />
 
       <label for="id_password">Password</label>
+      {% if form.password.errors %}
+        <div class="field-errors" id="id_password_errors">
+          {% for error in form.password.errors %}<p>{{ error }}</p>{% endfor %}
+        </div>
+      {% endif %}
       <input
         type="password"
         class="form-control"
@@ -105,6 +135,7 @@
         name="password"
         placeholder="Your password"
         required=""
+        {% if form.password.errors %}aria-invalid="true" aria-describedby="id_password_errors"{% endif %}
       />
 
       <input class="btn btn-lg btn-primary btn-block" type="submit" value="Log In" />
@@ -161,7 +192,7 @@
       }
     };
 
-    setExpandedState(false);
+    setExpandedState(panel.dataset.initialExpanded === "true");
 
     toggle.addEventListener("click", () => {
       const isExpanded = toggle.getAttribute("aria-expanded") === "true";

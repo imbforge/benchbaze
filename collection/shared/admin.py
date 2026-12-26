@@ -714,7 +714,7 @@ class BiologicalAgentRegisterEntryInline(GenericStackedInline):
         parent = obj if obj is not None else self.parent_model
         return getattr(parent, "_bioagent_register_entry_fields", self.fields)
 
-    def get_formset(self, request, obj=..., **kwargs):
+    def get_formset(self, request, obj=None, **kwargs):
         """For new objects, show the inline uncollapsed.
         For existing objects, collapse the inline if no entry exists."""
 
@@ -881,7 +881,7 @@ class GmoRegisterEntryInline(GenericStackedInline):
         parent = obj if obj is not None else self.parent_model
         return getattr(parent, "_gmo_register_entry_fields", self.fields)
 
-    def get_formset(self, request, obj=..., **kwargs):
+    def get_formset(self, request, obj=None, **kwargs):
         """For new objects, show the inline uncollapsed.
         For existing objects, collapse the inline if no entry exists."""
 

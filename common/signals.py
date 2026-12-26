@@ -37,7 +37,7 @@ def user_login_failed_receiver(sender, credentials, request, **kwargs):
     if FAIL2BAN_ENABLE:
         messages.warning(
             request,
-            "⚠️ WARNING ⚠️ "
+            "<span style='color: darkorange; font-weight: bold;'>WARNING</span>: "
             "You will be banned from accessing the site "
             f"for {FAIL2BAN_BAN_TIME_MIN} min after "
             f"{FAIL2BAN_NUM_ATTEMPTS} failed login "

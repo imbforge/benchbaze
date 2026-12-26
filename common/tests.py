@@ -248,6 +248,18 @@ class OwnLoginViewTest(FastTenantTestCase):
             {"username": "login@example.com", "password": "wrong"},
         )
         self.assertFalse(response.wsgi_request.user.is_authenticated)
+        self.assertContains(response, "Please enter a correct email and password.")
+        self.assertNotContains(
+            response, "Your username and/or password are not valid. Please try again."
+        )
+
+    def test_login_renders_all_field_errors(self):
+        response = self.client.post("/login/", {"username": "", "password": ""})
+
+        self.assertContains(response, "id_username_errors")
+        self.assertContains(response, "id_password_errors")
+        self.assertContains(response, "This field is required.", count=2)
+        self.assertContains(response, 'aria-invalid="true"', count=2)
 
 
 class OwnLogoutViewTest(FastTenantTestCase):
@@ -257,14 +269,25 @@ class OwnLogoutViewTest(FastTenantTestCase):
         self.client = TenantAPIClient(self.tenant)
         self.client.force_authenticate(user=self.user)
 
-    def test_logout_page_loads(self):
+    def test_logout_get_is_not_allowed(self):
         response = self.client.get("/logout/")
-        self.assertIn(response.status_code, [200, 302])
+        self.assertEqual(response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+
+    def test_logout_redirects_home_with_success_message(self):
+        self.client.force_login(
+            self.user, backend="common.backends.CaseInsensitiveAuthenticationBackend"
+        )
+
+        response = self.client.post("/logout/", follow=True)
+
+        self.assertRedirects(response, "/login/?next=/", status_code=302)
+        self.assertContains(response, "You have successfully logged out.")
+        self.assertContains(response, "alert alert-success")
 
     def test_api_logout_returns_json(self):
         response = self.client.post("/logout/", headers={"benchbaze-api": "true"})
-        # Should return JSON success payload when api header is present
-        self.assertIn(response.status_code, [200, 302])
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.json(), {"success": True})
 
 
 # ---------------------------------------------------------------------------

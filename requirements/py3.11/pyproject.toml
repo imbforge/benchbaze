@@ -1,0 +1,43 @@
+[project]
+name = "benchbaze"
+version = "0.1.0"
+description = "Python dependencies for BenchBaze"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "beautifulsoup4==4.12.3",
+    "biopython==1.86",
+    "django>=5.2,<6.0",
+    "django-adminactions>=2.4,<3.0",
+    "django-better-admin-arrayfield>=1.4.2,<2.0",
+    "django-guardian>=2.4.0,<4.0",
+    "django-import-export>=4.3.9,<5.0",
+    "django-modelclone @ git+https://github.com/al-beton/django-modelclone/",
+    "django-simple-history>=3.8.0,<4.0",
+    "django-tenants>=3.13.0,<4.0",
+    "django4-background-tasks==1.2.10",
+    "djangoql>=0.17.1,<1.0",
+    "djangorestframework>=3.16.0,<4.0",
+    "lxml==5.3.0",
+    "mozilla-django-oidc>=4.0.1,<6.0",
+    "numpy==1.26.4",
+    "openpyxl==3.1.2",
+    "pandas==1.5.3",
+    "pillow",
+    "psycopg",
+    "pyyaml==6.0.3",
+    "reportlab==4.4.3",
+    "seguid==0.2.1",
+    "sgffp==0.22.1",
+    "xlrd==1.1.0",
+    "zmq==0.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "ipykernel==6.19.2",
+    "ipython==8.7.0",
+    "pre-commit==4.0.0",
+]
+
+[tool.uv]
+package = false

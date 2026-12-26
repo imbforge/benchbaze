@@ -3,10 +3,12 @@ from types import SimpleNamespace
 from unittest import skip
 from unittest.mock import Mock, patch
 
+from django.contrib.admin.helpers import InlineAdminFormSet
 from django.contrib.admin.sites import AdminSite
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.forms import ValidationError
+from django.template.loader import render_to_string
 from django.test import RequestFactory
 from django_tenants.test.cases import FastTenantTestCase
 from rest_framework import status
@@ -36,6 +38,34 @@ def _make_plasmid(user, name="pUC19", **kwargs):
 
 
 class PlasmidComplianceInlineTest(FastTenantTestCase):
+    def test_gmo_register_inline_is_collapsible_for_existing_objects(self):
+        GenTechMethod.objects.create(
+            english_name="transformation", german_name="Transformation"
+        )
+        request = RequestFactory().get("/")
+        request.user = User.objects.create_superuser(
+            email="inline-admin@example.com", password="password"
+        )
+        request.tenant = SimpleNamespace(ecoli_strain_ids=[])
+        inline = GmoRegisterEntryInlinePlasmid(Plasmid, AdminSite())
+        plasmid = Plasmid(created_by=request.user)
+        formset_class = inline.get_formset(request, plasmid)
+        formset = formset_class(instance=plasmid)
+        inline_formset = InlineAdminFormSet(
+            inline,
+            formset,
+            inline.get_fieldsets(request, plasmid),
+            model_admin=inline,
+        )
+
+        html = render_to_string(
+            inline.template, {"inline_admin_formset": inline_formset}
+        )
+
+        self.assertIn('class="module collapse"', html)
+        self.assertIn("<details><summary>", html)
+        self.assertIn('class="inline-heading">GMO register</h2>', html)
+
     def test_gmo_register_defaults_are_applied_per_form(self):
         transformation = GenTechMethod.objects.create(
             english_name="transformation", german_name="Transformation"
