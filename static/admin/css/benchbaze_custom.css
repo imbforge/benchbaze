@@ -20,6 +20,20 @@ img[src*="/admin/img/"][src*=".svg"][width="24"][height="24"] {
   width: 16px;
 }
 
+input:not([type]):focus,
+input[type="text"]:focus,
+input[type="password"]:focus,
+input[type="email"]:focus,
+input[type="url"]:focus,
+input[type="number"]:focus,
+input[type="tel"]:focus,
+textarea:focus,
+select:focus,
+.vTextField:focus {
+  outline-color: var(--body-quiet-color);
+  border-color: var(--body-quiet-color);
+}
+
 .bb-icon-svg {
   display: block;
   height: 1rem;
