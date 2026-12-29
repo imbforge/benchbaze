@@ -1,6 +1,21 @@
 from django.db.models import Prefetch
 
 
+def group_projects_by_parent(projects):
+    """Group projects by their parent project, returning a list of parent projects
+    with their child projects attached"""
+
+    parent_projects = {}
+    for project in projects:
+        parent = project.parent_project if project.parent_project_id else project
+        if parent.pk not in parent_projects:
+            parent.child_projects = []
+            parent_projects[parent.pk] = parent
+        if project.parent_project_id:
+            parent_projects[parent.pk].child_projects.append(project)
+    return list(parent_projects.values())
+
+
 def build_formz_context(gmo_register_entry, compliance_header):
     """Build context for Formblatt Z template"""
 
@@ -8,8 +23,9 @@ def build_formz_context(gmo_register_entry, compliance_header):
 
     # We "prefetch" related objects to avoid multiple queries in the template
     sequence_features = list(content_object.gmo_register_sequence_features)
-
-    projects = list(gmo_register_entry.projects.select_related("parent_project"))
+    projects = group_projects_by_parent(
+        gmo_register_entry.projects.select_related("parent_project")
+    )
     ecoli_strains = list(gmo_register_entry.ecoli_strains.all())
     gentech_methods = list(gmo_register_entry.gentech_methods.all())
     locations = list(content_object.gmo_register_locations)

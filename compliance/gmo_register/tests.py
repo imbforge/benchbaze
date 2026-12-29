@@ -1,12 +1,16 @@
 import io
 from datetime import date
 from unittest import skip
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, PropertyMock, patch
 
+from bs4 import BeautifulSoup
 from django.contrib.auth import get_user_model
+from django.contrib.admin.utils import lookup_field
 from django.contrib.contenttypes.models import ContentType
 from django.forms import ValidationError
+from django.template.loader import render_to_string
 from django.test import SimpleTestCase
+from django.utils.html import conditional_escape
 from django_tenants.test.cases import FastTenantTestCase
 from openpyxl import Workbook
 
@@ -48,11 +52,188 @@ from .update_zkbs_records import (
     update_zkbs_oncogenes,
     update_zkbs_plasmids,
 )
+from .utils import build_formz_context
 
 User = get_user_model()
 
 
+class FormzProjectGroupingTests(SimpleTestCase):
+    def build_context(self, projects):
+        class Entry:
+            objects = GmoRegisterEntry.objects
+
+            def __init__(self):
+                self.content_object = Mock(
+                    gmo_register_sequence_features=[],
+                    gmo_register_locations=[],
+                    all_instock_viruses=[],
+                    integrated_dna_oligos=None,
+                )
+                self.content_object.all_instock_plasmids.prefetch_related.return_value = []
+                self.projects = Mock()
+                self.projects.select_related.return_value = projects
+                self.ecoli_strains = Mock()
+                self.ecoli_strains.all.return_value = []
+                self.gentech_methods = Mock()
+                self.gentech_methods.all.return_value = []
+
+            def get_effective_zkbs_cell_line(self):
+                return None
+
+        return build_formz_context(Entry(), None)
+
+    def test_children_share_one_group(self):
+        parent1 = Project(id=1, short_title="Parent")
+        parent2 = Project(id=1, short_title="Parent")
+        child1 = Project(id=2, parent_project=parent1)
+        child2 = Project(id=3, parent_project=parent2)
+        projects = [child1, child2]
+
+        context = self.build_context(projects)
+
+        self.assertEqual(len(context["projects"]), 1)
+        self.assertEqual(context["projects"][0], parent1)
+        self.assertEqual(context["projects"][0].child_projects, projects)
+        self.assertNotIn("parent_projects", context)
+
+    def test_explicit_parent_is_not_duplicated_regardless_of_order(self):
+        for parent_first in (True, False):
+            with self.subTest(parent_first=parent_first):
+                parent = Project(id=1)
+                child = Project(id=2, parent_project=Project(id=1))
+                projects = [parent, child] if parent_first else [child, parent]
+
+                context = self.build_context(projects)
+
+                self.assertEqual(len(context["projects"]), 1)
+                self.assertEqual(context["projects"][0], parent)
+                self.assertEqual(context["projects"][0].child_projects, [child])
+
+    def test_empty_and_unrelated_projects(self):
+        self.assertEqual(self.build_context([])["projects"], [])
+        projects = [Project(id=1), Project(id=2)]
+        context = self.build_context(projects)
+        self.assertEqual(context["projects"], projects)
+        self.assertEqual([project.child_projects for project in projects], [[], []])
+
+    def test_export_renders_parent_and_all_children_with_classifications(self):
+        parent = Project(id=1, title="Parent", genetic_work_classification="Parent S2")
+        child1 = Project(
+            id=2,
+            title="Child One",
+            parent_project=parent,
+            genetic_work_classification="Child S2",
+        )
+        child2 = Project(id=3, title="Child Two", parent_project=Project(id=1))
+        context = self.build_context([child1, child2])
+
+        html = render_to_string(
+            "admin/compliance/gmoregisterentry/formz_for_export.html",
+            {"projects": context["projects"]},
+        )
+
+        for value in ("Parent", "Parent S2", "Child One", "Child S2", "Child Two"):
+            self.assertIn(value, html)
+        self.assertIn(
+            "(Child One - Einstufung der gentechnischen S2-Arbeiten: Child S2, Child Two)",
+            BeautifulSoup(html, "html.parser").get_text(),
+        )
+
+    def test_admin_renders_grouped_project_links(self):
+        parent = Project(id=1, short_title="Parent")
+        child1 = Project(id=2, short_title="Child One", parent_project=parent)
+        child2 = Project(id=3, short_title="Child Two", parent_project=Project(id=1))
+        projects = self.build_context([child1, child2])["projects"]
+
+        html = render_to_string(
+            "admin/compliance/gmoregisterentry/formz.html",
+            {
+                "projects": projects,
+                "app_label": "compliance",
+                "opts": GmoRegisterEntry._meta,
+            },
+        )
+
+        links = BeautifulSoup(html, "html.parser").select(
+            "a.magnific-popup-iframe-gmo-register-project"
+        )
+        self.assertEqual(
+            [link.get_text(strip=True) for link in links],
+            ["Parent", "Child One", "Child Two"],
+        )
+        self.assertIn(
+            "(Child One, Child Two)", BeautifulSoup(html, "html.parser").get_text()
+        )
+
+
+class GmoRegisterEntryProjectDisplayTests(SimpleTestCase):
+    def test_project_titles_are_grouped_and_escaped_for_html(self):
+        parent = Project(id=1, short_title_english="Parent <A>")
+        child1 = Project(id=2, short_title_english="Child 1", parent_project=parent)
+        child2 = Project(
+            id=3, short_title_english="Child & 2", parent_project=Project(id=1)
+        )
+        standalone = Project(id=4, short_title_english="Standalone")
+        entry = Mock()
+        entry.projects.all.return_value = [child1, child2, standalone]
+
+        result = GmoRegisterEntry.projects_formatted(entry)
+
+        expected = (
+            "<strong>Parent &lt;A&gt;</strong> (Child 1, Child &amp; 2), "
+            "<strong>Standalone</strong>"
+        )
+        self.assertEqual(result, expected)
+        self.assertEqual(
+            conditional_escape(result),
+            expected,
+        )
+
+    def test_empty_project_list(self):
+        entry = Mock()
+        entry.projects.all.return_value = []
+        self.assertEqual(GmoRegisterEntry.projects_formatted(entry), "")
+
+
+class GmoRegisterEntryGenotypeDisplayTests(SimpleTestCase):
+    def test_genotype_is_available_to_admin_as_a_property_value(self):
+        entry = GmoRegisterEntry()
+        model_admin = GmoRegisterEntryAdmin(GmoRegisterEntry, admin_site)
+
+        self.assertIn("genotype_formatted", model_admin.list_display)
+        with patch.object(
+            GmoRegisterEntry,
+            "content_object",
+            new_callable=PropertyMock,
+            return_value=OtherBacteriumStrain(genotype="Example genotype"),
+        ):
+            _, _, value = lookup_field("genotype_formatted", entry, model_admin)
+        self.assertEqual(value, "Example genotype")
+
+    def test_missing_content_or_genotype(self):
+        for content_object in (None, object(), OtherBacteriumStrain(genotype="")):
+            with self.subTest(content_object=content_object):
+                entry = Mock(content_object=content_object)
+                self.assertFalse(GmoRegisterEntry.genotype_formatted(entry))
+
+
 class GmoRegisterExportTests(SimpleTestCase):
+    def test_project_export_groups_full_titles_under_parent(self):
+        resource = create_export_resource(GmoRegisterEntry)()
+        parent = Project(id=1, title="Parent title")
+        child1 = Project(id=2, title="First child", parent_project=parent)
+        child2 = Project(id=3, title="Second child", parent_project=Project(id=1))
+        standalone = Project(id=4, title="Standalone")
+        entry = Mock()
+        entry.projects.all.return_value = [parent, child1, child2, standalone]
+
+        self.assertEqual(
+            resource.dehydrate_projects_custom_field(entry),
+            "Parent title (First child, Second child), Standalone",
+        )
+        entry.projects.all.return_value = []
+        self.assertEqual(resource.dehydrate_projects_custom_field(entry), "")
+
     def test_exports_all_configured_custom_fields_in_order(self):
         resource = create_export_resource(GmoRegisterEntry)()
 
@@ -61,6 +242,7 @@ class GmoRegisterExportTests(SimpleTestCase):
             [
                 "GVO-Bezeichnung",
                 "GVO-RG",
+                "Genotyp",
                 "Erzeugt",
                 "Entsorgt",
                 "Empfängerorganismus",
@@ -411,8 +593,14 @@ class GmoRegisterEntryAdminQuerysetTest(FastTenantTestCase):
             short_title="OPT",
             short_title_english="Optimization project",
         )
+        child = Project.objects.create(
+            title="Child project",
+            short_title="Child",
+            short_title_english="Child project",
+            parent_project=project,
+        )
         entry = GmoRegisterEntry.objects.create(content_object=cell_line)
-        entry.projects.add(project)
+        entry.projects.add(project, child)
 
         queryset = GmoRegisterEntryAdmin(GmoRegisterEntry, admin_site).get_queryset(
             request=None
@@ -422,7 +610,13 @@ class GmoRegisterEntryAdminQuerysetTest(FastTenantTestCase):
         with self.assertNumQueries(0):
             self.assertEqual(
                 loaded_entry.projects_formatted(),
-                "Optimization project",
+                "<strong>Optimization project</strong> (Child project)",
+            )
+            self.assertEqual(
+                create_export_resource(
+                    GmoRegisterEntry
+                )().dehydrate_projects_custom_field(loaded_entry),
+                "Optimization project (Child project)",
             )
 
 

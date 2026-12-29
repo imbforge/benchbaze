@@ -37,7 +37,7 @@
       .gmo-register-compact-list li {
         margin: 0;
         padding: 0;
-        text-indent: -0.5em;
+        text-indent: -0.3em;
       }
     </style>
   </head>
@@ -91,24 +91,21 @@
           <tr>
             <th scope="row">Projekt/e</th>
             <td>
-              {% if projects|length == 1 %}
-                {{ projects.0.title }}
-              {% else %}
+              {% if projects|length != 1 %}
                 <ul class="gmo-register-compact-list">
-                  {% for project in projects %}
-                    <li>{{ project.title }}
-                      {% if project.genetic_work_classification %}
-                        - Einstufung der gentechnischen S2-Arbeiten: {{ project.genetic_work_classification }}
-                      {% endif %}
-                      {% if project.parent_project %}
-                        (Hauptprojekt:
-                        {{ project.parent_project.title }})
-                        {% if project.parent_project.genetic_work_classification %}
-                          - Einstufung der gentechnischen S2-Arbeiten: {{ project.parent_project.genetic_work_classification }}
-                        {% endif %}
-                      {% endif %}
-                    </li>
-                  {% endfor %}
+              {% endif %}
+              {% for project in projects %}
+                {% if projects|length != 1 %}<li>{% endif %}
+                {{ project.title }}
+                {% if project.genetic_work_classification %}
+                  - Einstufung der gentechnischen S2-Arbeiten: {{ project.genetic_work_classification }}
+                {% endif %}
+                {% if project.child_projects %}
+                  ({% for child_project in project.child_projects %}{{ child_project.title }}{% if child_project.genetic_work_classification %} - Einstufung der gentechnischen S2-Arbeiten: {{ child_project.genetic_work_classification }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %})
+                {% endif %}
+                {% if projects|length != 1 %}</li>{% endif %}
+              {% endfor %}
+              {% if projects|length != 1 %}
                 </ul>
               {% endif %}
             </td>

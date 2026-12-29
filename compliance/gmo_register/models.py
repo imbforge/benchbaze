@@ -5,7 +5,7 @@ from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
 from django.db import models
 from django.db.models import Q
 from django.urls import reverse
-from django.utils.html import format_html, mark_safe
+from django.utils.html import format_html, format_html_join, mark_safe
 from import_export.fields import Field
 from import_export.fields import Field as ImportExportField
 from simple_history.models import HistoricalRecords
@@ -18,6 +18,7 @@ from .filters import (
     OrganismDestroyedDateFilter,
     OrganismEffectiveCreatedDateFilter,
 )
+from .utils import group_projects_by_parent
 
 AUTH_USER_MODEL = getattr(settings, "AUTH_USER_MODEL", "auth.User")
 
@@ -780,6 +781,7 @@ class GmoRegisterEntry(models.Model):
     _list_display = _list_display_frozen + [
         "content_object_formatted_link",
         "parent_species_formatted",
+        "genotype_formatted",
         "projects_formatted",
         "risk_group_formatted",
         "organism_effective_created_date_formatted",
@@ -810,6 +812,7 @@ class GmoRegisterEntry(models.Model):
     _export_field_names = [
         "content_object_custom_field",
         "risk_group_custom_field",
+        "genotype_custom_field",
         "created_custom_field",
         "destroyed_custom_field",
         "parent_species_custom_field",
@@ -822,6 +825,7 @@ class GmoRegisterEntry(models.Model):
         "fields": {
             "content_object_custom_field": Field(column_name="GVO-Bezeichnung"),
             "risk_group_custom_field": Field(column_name="GVO-RG"),
+            "genotype_custom_field": Field(column_name="Genotyp"),
             "created_custom_field": Field(column_name="Erzeugt"),
             "destroyed_custom_field": Field(column_name="Entsorgt"),
             "parent_species_custom_field": Field(column_name="Empfängerorganismus"),
@@ -839,6 +843,9 @@ class GmoRegisterEntry(models.Model):
                 obj.content_object_formatted_text()
             ),
             "risk_group_custom_field": lambda obj: obj.risk_group,
+            "genotype_custom_field": lambda obj: getattr(
+                obj.content_object, "gmo_register_genotype", None
+            ),
             "created_custom_field": lambda obj: (
                 obj.organism_effective_created_date_formatted()
             ),
@@ -865,7 +872,12 @@ class GmoRegisterEntry(models.Model):
                 ]
             ),
             "projects_custom_field": lambda obj: ", ".join(
-                [p.title for p in obj.projects.all()]
+                (
+                    f"{project.title} ({', '.join(child.title for child in project.child_projects)})"
+                    if project.child_projects
+                    else project.title
+                )
+                for project in group_projects_by_parent(obj.projects.all())
             ),
         },
     }
@@ -922,10 +934,24 @@ class GmoRegisterEntry(models.Model):
     content_object_formatted_link.short_description = "GMO"
     content_object_formatted_link.field_type = "ForeignKey"
 
+    def genotype_formatted(self):
+        return getattr(self.content_object, "gmo_register_genotype", None)
+
+    genotype_formatted.short_description = "Genotype"
+    genotype_formatted.field_type = "CharField"
+
     def projects_formatted(self):
-        return mark_safe(
-            ", ".join([f"{p.short_title_english}" for p in self.projects.all()])
-        )
+        projects = group_projects_by_parent(self.projects.all())
+        titles = []
+        for project in projects:
+            title = format_html("<strong>{}</strong>", project.short_title_english)
+            if project.child_projects:
+                children = ", ".join(
+                    child.short_title_english for child in project.child_projects
+                )
+                title = format_html("{} ({})", title, children)
+            titles.append(title)
+        return format_html_join(", ", "{}", ((title,) for title in titles))
 
     projects_formatted.short_description = "Projects"
     projects_formatted.field_type = "ManyToManyField"

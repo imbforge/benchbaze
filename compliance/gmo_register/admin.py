@@ -4,7 +4,7 @@ from django import forms
 from django.contrib import admin, messages
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
-from django.db.models import Q
+from django.db.models import Prefetch, Q
 from django.http import HttpResponseRedirect
 from django.urls import reverse
 from django.utils.html import format_html_join
@@ -431,7 +431,10 @@ class GmoRegisterEntryAdmin(
         qs = annotate_queryset_with_parent_species(qs)
 
         return qs.select_related("content_type").prefetch_related(
-            "content_object", "projects"
+            "content_object",
+            Prefetch(
+                "projects", queryset=Project.objects.select_related("parent_project")
+            ),
         )
 
     @admin.display(description="Species", ordering="parent_species")
